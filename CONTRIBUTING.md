@@ -77,9 +77,9 @@ workspace — before adding it here (see the tip under step 2).
 2. Validate locally before opening a PR:
 
    ```sh
-   go run ./cmd/marketplace lint            # parse + validate every template, verify digests
-   go run ./cmd/marketplace generate-index  # regenerate registry/index.json
-   git diff --exit-code registry/index.json # must be clean (CI runs this)
+   make lint                                            # parse + validate every template, verify digests
+   make generate                                        # regenerate export.json + registry/index.json
+   git diff --exit-code export.json registry/index.json # must be clean (CI runs this)
    ```
 
    > **Tip — try it in Miabi first.** Beyond the linter, you can test the
@@ -102,14 +102,14 @@ official is a maintainer-reviewed folder move within this repo.
 ## Releasing a new version
 
 A version directory is immutable once merged, so an update is always a new
-directory. `marketplace bump` creates it for you:
+directory. `make bump` creates it for you:
 
 ```sh
-go run ./cmd/marketplace outdated               # what has newer upstream tags
-go run ./cmd/marketplace bump grafana           # newest tag within the pinned major
-go run ./cmd/marketplace bump grafana --major   # cross a major (marked breaking)
-go run ./cmd/marketplace bump posta --set server=0.19.0,worker=0.19.0
-go run ./cmd/marketplace generate
+make outdated                                           # what has newer upstream tags
+make bump T=grafana                                     # newest tag within the pinned major
+make bump T=grafana ARGS=--major                        # cross a major (marked breaking)
+make bump T=posta ARGS="--set server=0.19.0,worker=0.19.0"
+make generate
 ```
 
 It copies the latest version, retags the images (keeping comments and layout),
@@ -140,7 +140,7 @@ manifests with unknown fields rejected: a new manifest field would break every
 older Miabi's sync, while the bundle's extra JSON is simply ignored by it.
 
 Miabi installs the pinned digest, so an install gets exactly the published
-image even if upstream later moves the tag. `marketplace lock` backfills dates
+image even if upstream later moves the tag. `make lock T=<name>` backfills dates
 and digests for a template's latest version.
 
 ### Holding an image back
@@ -172,9 +172,9 @@ refuses new installs; existing installs keep running and can still upgrade.
 
 | Command | What it checks |
 |---|---|
-| `marketplace lint [--strict]` | Every manifest and `release.yaml` parses and cross-references hold; warns about a missing README or release info (`--strict` fails on warnings). |
-| `marketplace check-images [--strict]` | Every installable image still resolves in its registry; reports tags that moved off their pinned digest. |
-| `marketplace e2e --upgrade <names>` | Imports the templates into a live Miabi, installs (and upgrades from the previous version), waits for every app to run, then cleans up. |
+| `make lint` / `make lint-strict` | Every manifest and `release.yaml` parses and cross-references hold; warns about a missing README or release info (`--strict` fails on warnings). |
+| `make check-images [ARGS=--strict]` | Every installable image still resolves in its registry; reports tags that moved off their pinned digest. |
+| `make e2e T="<names>" ARGS=--upgrade` | Imports the templates into a live Miabi, installs (and upgrades from the previous version), waits for every app to run, then cleans up. |
 
 CI runs all three on pull requests. The e2e job needs the `MIABI_E2E_URL`,
 `MIABI_E2E_TOKEN` (an account API token), `MIABI_E2E_WORKSPACE` (a dedicated

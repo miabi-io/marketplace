@@ -1,0 +1,6 @@
+released: "2026-11-29"
+notes: |
+  Image updates:
+  - `akili`: `jkaninda/akili` 0.4.0 → 0.5.0
+images:
+  akili: sha256:20494e17b98a0eac42ce9f034d0a83911817d4d13cc99f08573a4f99c10bd352

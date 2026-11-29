@@ -95,11 +95,16 @@ serves, and the storefront 404s until the UI is built.
 ## Run
 
 ```sh
-go run ./cmd/marketplace            # serve on :8088 (MARKETPLACE_PORT to override)
-go run ./cmd/marketplace lint       # validate every embedded template
-go run ./cmd/marketplace generate   # rewrite export.json + registry/index.json (CI runs + diffs this)
-go run ./cmd/marketplace outdated   # templates whose images have newer upstream tags
-go run ./cmd/marketplace bump <name> # publish a new version with newer tags
+make run                    # serve on :8088 (PORT=... to override)
+make lint                   # validate every embedded template
+make generate               # rewrite export.json + registry/index.json (CI runs + diffs this)
+make outdated               # templates whose images have newer upstream tags
+make bump T=<name>          # publish a new version with newer tags (ARGS="--major|--dry-run|--set app=tag")
+make lock T="<name> ..."    # write release dates + image digests for new versions
+make check-images           # verify every installable image still resolves (ARGS=--strict)
+make e2e T=<name>           # install on a live Miabi, then clean up (MIABI_E2E_URL/TOKEN/WORKSPACE)
+make check                  # vet, test and lint, as CI does
+make help                   # every target
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#releasing-a-new-version) for releases,
