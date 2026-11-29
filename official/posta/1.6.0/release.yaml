@@ -1,0 +1,8 @@
+released: "2026-11-29"
+notes: |
+  Image updates:
+  - `server`: `jkaninda/posta` 0.19.0 → 0.21.0
+  - `worker`: `jkaninda/posta` 0.19.0 → 0.21.0
+images:
+  server: sha256:345c4f5337fdfcad1194166a175396caea50a94b4241e89dfd86a5c44d8b38ba
+  worker: sha256:345c4f5337fdfcad1194166a175396caea50a94b4241e89dfd86a5c44d8b38ba

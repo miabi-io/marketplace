@@ -1,5 +1,5 @@
 {
-  "etag": "\"666416436b33f0ec25f97072ec734e5bda898a45bf06af02c74af49a0ee8d21d\"",
+  "etag": "\"5332dd2990f27fee2e794af172af31dfd8887a260d0d4623eb410009d391f14d\"",
   "generatedAt": "",
   "templates": [
     {
@@ -29,6 +29,11 @@
       "display_name": "Akili",
       "category": "DevOps",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:45a22d861471c3943faa1ada7a03352f93f64e7246ca9301a944e3b0e9cf5283",
+          "released": "2026-11-29"
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:eb1a464dd797010ac98b993ac00a82cb9e17a77932c114dc112ad783ae96e98c",
@@ -785,6 +790,11 @@
       "display_name": "Posta",
       "category": "Email",
       "versions": [
+        {
+          "version": "1.6.0",
+          "digest": "sha256:ae5fc57a526069713b69ab32c49d651b52394e4634816d8e34a094babdc29cd6",
+          "released": "2026-11-29"
+        },
         {
           "version": "1.5.0",
           "digest": "sha256:5451361c7d5afd918aed259e8ab6ccca99af2af9fe80ef96e424c4fd962a94fa",

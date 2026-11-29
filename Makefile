@@ -10,7 +10,7 @@ PORT       ?= 8088
 WEB_DIR       := web
 EMBED_WEB_DIR := internal/web/dist
 
-.PHONY: run serve generate lock lint build build-ui build-all dev-ui test vet check tidy docker help
+.PHONY: run serve generate lock lint lint-strict outdated freshness bump check-images e2e build build-ui build-all dev-ui test vet check tidy docker help
 
 run: ## Serve the API + storefront (MARKETPLACE_PORT to override :8088)
 	MARKETPLACE_PORT=$(PORT) go run -ldflags "$(LDFLAGS)" ./cmd/marketplace server
@@ -25,6 +25,24 @@ lock: ## Write release.yaml (date + image digests) for new versions: make lock T
 
 lint: ## Validate every embedded template (catalog drift check)
 	go run ./cmd/marketplace lint
+
+lint-strict: ## Lint and fail on warnings (missing README, release info, image locks)
+	go run ./cmd/marketplace lint --strict
+
+outdated: ## Report templates with newer upstream tags: make outdated [T="grafana"]
+	go run ./cmd/marketplace outdated $(T)
+
+freshness: ## Rewrite registry/freshness.json (the weekly CI report)
+	go run ./cmd/marketplace outdated --write registry/freshness.json
+
+bump: ## Publish new versions with newer tags: make bump T=grafana [ARGS="--major|--dry-run|--all|--set app=tag"]
+	go run ./cmd/marketplace bump $(ARGS) $(T)
+
+check-images: ## Verify every installable image resolves: make check-images [T=...] [ARGS=--strict]
+	go run ./cmd/marketplace check-images $(ARGS) $(T)
+
+e2e: ## Install/upgrade templates on a live Miabi (MIABI_E2E_URL/TOKEN/WORKSPACE): make e2e T=grafana [ARGS="--upgrade --insecure"]
+	go run ./cmd/marketplace e2e $(ARGS) $(T)
 
 build: ## Build the marketplace binary into bin/
 	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY) ./cmd/marketplace
@@ -59,7 +77,7 @@ docker: ## Build the Docker image
 		-t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
 
 help: ## List targets
-	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 .DEFAULT_GOAL := help
