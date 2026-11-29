@@ -156,7 +156,11 @@
               "required": ["container"],
               "properties": {
                 "container": { "type": "integer", "minimum": 1, "maximum": 65535 },
-                "scheme": { "enum": ["http", "https"] }
+                "scheme": { "enum": ["http", "https"] },
+                "primary": {
+                  "type": "boolean",
+                  "description": "The port behind MIABI_PORT, MIABI_INTERNAL_URL and the default route; set it on one port when the app has several (default: the first). Requires minMiabi 1.10.31."
+                }
               }
             }
           },
