@@ -1,31 +1,31 @@
 {
-  "checked_at": "2026-11-23",
+  "checked_at": "2026-11-30",
   "templates": {
     "adminer": {
       "version": "2.0.0",
-      "status": "current",
+      "status": "update",
       "apps": [
         {
           "app": "adminer",
           "image": "adminer",
           "tag": "6.3.0",
-          "latest_in_major": "6.3.0",
-          "latest": "6.3.0",
-          "status": "current"
+          "latest_in_major": "6.3.1",
+          "latest": "6.3.1",
+          "status": "update"
         }
       ]
     },
     "akili": {
-      "version": "1.3.0",
-      "status": "major",
+      "version": "1.4.0",
+      "status": "current",
       "apps": [
         {
           "app": "akili",
           "image": "jkaninda/akili",
-          "tag": "0.4.0",
-          "latest_in_major": "0.4.0",
+          "tag": "0.5.0",
+          "latest_in_major": "0.5.0",
           "latest": "0.5.0",
-          "status": "major"
+          "status": "current"
         }
       ]
     },
@@ -135,8 +135,8 @@
           "app": "ghost",
           "image": "ghost",
           "tag": "6.75-alpine",
-          "latest_in_major": "6.78-alpine",
-          "latest": "6.78-alpine",
+          "latest_in_major": "6.79-alpine",
+          "latest": "6.79-alpine",
           "status": "update"
         }
       ]
@@ -163,30 +163,30 @@
           "app": "gitlab",
           "image": "gitlab/gitlab-ce",
           "tag": "19.5.3-ce.0",
-          "latest_in_major": "19.6.1-ce.0",
-          "latest": "19.6.1-ce.0",
+          "latest_in_major": "19.6.2-ce.0",
+          "latest": "19.6.2-ce.0",
           "status": "update"
         }
       ]
     },
     "goauthentik": {
-      "version": "1.2.0",
+      "version": "1.3.0",
       "status": "update",
       "apps": [
         {
           "app": "server",
           "image": "ghcr.io/goauthentik/server",
-          "tag": "2026.8.5",
-          "latest_in_major": "2026.8.6",
-          "latest": "2026.8.6",
+          "tag": "2026.8.6",
+          "latest_in_major": "2026.8.7",
+          "latest": "2026.8.7",
           "status": "update"
         },
         {
           "app": "worker",
           "image": "ghcr.io/goauthentik/server",
-          "tag": "2026.8.5",
-          "latest_in_major": "2026.8.6",
-          "latest": "2026.8.6",
+          "tag": "2026.8.6",
+          "latest_in_major": "2026.8.7",
+          "latest": "2026.8.7",
           "status": "update"
         }
       ]
@@ -199,8 +199,8 @@
           "app": "goma-gateway",
           "image": "jkaninda/goma-gateway",
           "tag": "1.2.0",
-          "latest_in_major": "1.2.2",
-          "latest": "1.2.2",
+          "latest_in_major": "1.2.3",
+          "latest": "1.2.3",
           "status": "update"
         }
       ]
@@ -214,7 +214,7 @@
           "image": "grafana/grafana",
           "tag": "11.6.16",
           "latest_in_major": "11.6.16",
-          "latest": "13.3.1",
+          "latest": "13.3.2",
           "status": "major"
         }
       ]
@@ -241,8 +241,8 @@
           "app": "app",
           "image": "invoiceninja/invoiceninja-debian",
           "tag": "5.13.53",
-          "latest_in_major": "5.13.56",
-          "latest": "5.13.56",
+          "latest_in_major": "5.14.1",
+          "latest": "5.14.1",
           "status": "update"
         },
         {
@@ -325,15 +325,15 @@
     },
     "matomo": {
       "version": "1.0.0",
-      "status": "current",
+      "status": "major",
       "apps": [
         {
           "app": "matomo",
           "image": "matomo",
           "tag": "5-apache",
           "latest_in_major": "5-apache",
-          "latest": "5-apache",
-          "status": "current"
+          "latest": "6-apache",
+          "status": "major"
         }
       ]
     },
@@ -345,7 +345,7 @@
           "app": "mattermost",
           "image": "mattermost/mattermost-team-edition",
           "tag": "11.11.4",
-          "latest_in_major": "11.11.4",
+          "latest_in_major": "11.11.5",
           "latest": "12.1.0",
           "status": "major"
         }
@@ -373,8 +373,8 @@
           "app": "meilisearch",
           "image": "getmeili/meilisearch",
           "tag": "v1.56",
-          "latest_in_major": "v1.58",
-          "latest": "v1.58",
+          "latest_in_major": "v1.59",
+          "latest": "v1.59",
           "status": "update"
         }
       ]
@@ -402,7 +402,7 @@
           "image": "metabase/metabase",
           "tag": "v0.52.17",
           "latest_in_major": "v0.52.17",
-          "latest": "v0.65.6",
+          "latest": "v0.65.7",
           "status": "major"
         }
       ]
@@ -439,8 +439,8 @@
           "app": "n8n",
           "image": "n8nio/n8n",
           "tag": "1.123.92",
-          "latest_in_major": "1.123.101",
-          "latest": "3.3.0",
+          "latest_in_major": "1.123.102",
+          "latest": "3.4.1",
           "status": "major"
         }
       ]
@@ -454,7 +454,7 @@
           "image": "deluan/navidrome",
           "tag": "0.63.2",
           "latest_in_major": "0.63.2",
-          "latest": "0.64.2",
+          "latest": "0.65.0",
           "status": "major"
         }
       ]
@@ -495,8 +495,8 @@
           "app": "nocodb",
           "image": "nocodb/nocodb",
           "tag": "2026.10.1",
-          "latest_in_major": "2026.10.2",
-          "latest": "2026.10.2",
+          "latest_in_major": "2026.11.0",
+          "latest": "2026.11.0",
           "status": "update"
         }
       ]
@@ -536,7 +536,7 @@
           "image": "ghcr.io/open-webui/open-webui",
           "tag": "v0.11.4",
           "latest_in_major": "v0.11.4",
-          "latest": "v0.13.4",
+          "latest": "v0.13.5",
           "status": "major"
         }
       ]
@@ -608,24 +608,24 @@
       ]
     },
     "posta": {
-      "version": "1.5.0",
-      "status": "major",
+      "version": "1.6.0",
+      "status": "current",
       "apps": [
         {
           "app": "server",
           "image": "jkaninda/posta",
-          "tag": "0.19.0",
-          "latest_in_major": "0.19.0",
-          "latest": "0.20.1",
-          "status": "major"
+          "tag": "0.21.0",
+          "latest_in_major": "0.21.0",
+          "latest": "0.21.0",
+          "status": "current"
         },
         {
           "app": "worker",
           "image": "jkaninda/posta",
-          "tag": "0.19.0",
-          "latest_in_major": "0.19.0",
-          "latest": "0.20.1",
-          "status": "major"
+          "tag": "0.21.0",
+          "latest_in_major": "0.21.0",
+          "latest": "0.21.0",
+          "status": "current"
         }
       ]
     },
@@ -787,8 +787,8 @@
           "app": "wallabag",
           "image": "wallabag/wallabag",
           "tag": "2.6.15",
-          "latest_in_major": "2.6.18",
-          "latest": "2.6.18",
+          "latest_in_major": "2.6.19",
+          "latest": "2.6.19",
           "status": "update"
         }
       ]
@@ -802,7 +802,7 @@
           "image": "ghcr.io/requarks/wiki",
           "tag": "2.5.317",
           "latest_in_major": "2.5.317",
-          "latest": "3.6.1",
+          "latest": "3.7.0",
           "status": "major"
         }
       ]
