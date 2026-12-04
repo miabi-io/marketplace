@@ -1,0 +1,6 @@
+released: "2026-12-04"
+notes: |
+  Image updates:
+  - `certio`: `jkaninda/certio` 0.2.1 → 0.3.0
+images:
+  certio: sha256:fee16372888fadd378c891712c44f5a52375096e36f571bc1a0344f75c628e3e

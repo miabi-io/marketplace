@@ -1,5 +1,5 @@
 {
-  "etag": "\"5332dd2990f27fee2e794af172af31dfd8887a260d0d4623eb410009d391f14d\"",
+  "etag": "\"1b10e6d1bc3326ec77bf1ae2825ce1b0dba7f662e6acb0780f5006f1003b2893\"",
   "generatedAt": "",
   "templates": [
     {
@@ -133,6 +133,11 @@
       "display_name": "Certio",
       "category": "Security",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:be543ef916d632f56c81102c8bbff580715884c746c56a997079435f4c7885c2",
+          "released": "2026-12-04"
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:8e1ba5ad945476a20070a039d7131ccce6d406670fffc852ccff034a8307fbc6",
@@ -271,16 +276,16 @@
       "versions": [
         {
           "version": "1.3.0",
-          "digest": "sha256:fea7f1b39207759328b995cfff80b77fb62923806345729bf4baeeb846cc13b3",
+          "digest": "sha256:33b7683ee2a76c4b533a94366472a8b0e70a581d67d565310f6c1df22607a7c8",
           "released": "2026-11-08"
         },
         {
           "version": "1.2.0",
-          "digest": "sha256:62c0743abb4dafaae29bd63486bb6913d88a200d8ad8f73b2246b1dfe6bcc2d0"
+          "digest": "sha256:0c6a3c0a56ceacc4dc9db58091e978240c23458ae574b785e1b300a698761ef6"
         },
         {
           "version": "1.1.0",
-          "digest": "sha256:b17a3f9d55c17b2d72b2f4f0d59adbf066875e5ba24dc63134fd9f918964aabe"
+          "digest": "sha256:33e25d4b75e1b295a28558bd0dc306980eb0cf99b7f6bafed6b099ebbcaaf0e3"
         }
       ]
     },
