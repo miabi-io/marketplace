@@ -90,12 +90,3 @@ applications:
         key: gitlab.rb
         path: /etc/gitlab/gitlab.rb
         mode: "0600"
-    healthcheck:
-      # First boot runs reconfigure + migrations (5-10 minutes), so a shorter start period would kill it mid-install.
-      type: http
-      path: /-/health
-      port: 80
-      intervalSeconds: 60
-      timeoutSeconds: 15
-      retries: 5
-      startPeriodSeconds: 600
