@@ -1,5 +1,5 @@
 {
-  "etag": "\"1b10e6d1bc3326ec77bf1ae2825ce1b0dba7f662e6acb0780f5006f1003b2893\"",
+  "etag": "\"00ce9da93144d2d2849be4cf5559c926d44222a234939c4462c2d3dbe4d87ae3\"",
   "generatedAt": "",
   "templates": [
     {
@@ -7,6 +7,18 @@
       "slug": "adminer",
       "source": "official",
       "versions": [
+        {
+          "version": "2.1.0",
+          "digest": "sha256:9fc5f47140b973ccc9b97ce0cf26a36bb469913057f6e707b7cc87935dade43e",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: adminer\n  displayName: Adminer\n  version: 2.1.0\n  description: Single-file database management UI for PostgreSQL, MySQL, MariaDB, SQLite and MongoDB.\n  category: Database\n  icon: https://cdn.simpleicons.org/adminer\n  homepage: https://www.adminer.org\n  tags: [database, admin, sql, tools]\ninputs:\n  - key: default_server\n    label: Default server\n    help: Host prefilled on the login form — the network alias of a managed database, for example. Leave blank to type it every time.\n    type: string\n  - key: design\n    label: Theme\n    help: Adminer skin used for the UI.\n    type: select\n    options: [pepa-linha, hydra, nette, price, flat, brade]\n    default: pepa-linha\napplications:\n  - name: adminer\n    primary: true\n    image: adminer\n    tag: \"6.3.1\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      ADMINER_DEFAULT_SERVER: \"{{ .inputs.default_server }}\"\n      ADMINER_DESIGN: \"{{ .inputs.design }}\"\n    healthcheck:\n      type: http\n      path: /\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-07",
+            "notes": "Image updates:\n- `adminer`: `adminer` 6.3.0 → 6.3.1\n",
+            "images": {
+              "adminer": "sha256:7fee0b5a0992f5641b47d4dc788468dbf044fd0487a57500b349f135dbd65886"
+            }
+          }
+        },
         {
           "version": "2.0.0",
           "digest": "sha256:eaf58820b13b34a22d38651b1e0681c01c8e9dc08fbe38d32345d1329eba8f98",

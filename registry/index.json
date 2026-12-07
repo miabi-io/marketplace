@@ -1,5 +1,5 @@
 {
-  "etag": "\"1b10e6d1bc3326ec77bf1ae2825ce1b0dba7f662e6acb0780f5006f1003b2893\"",
+  "etag": "\"00ce9da93144d2d2849be4cf5559c926d44222a234939c4462c2d3dbe4d87ae3\"",
   "generatedAt": "",
   "templates": [
     {
@@ -9,6 +9,11 @@
       "display_name": "Adminer",
       "category": "Database",
       "versions": [
+        {
+          "version": "2.1.0",
+          "digest": "sha256:9fc5f47140b973ccc9b97ce0cf26a36bb469913057f6e707b7cc87935dade43e",
+          "released": "2026-12-07"
+        },
         {
           "version": "2.0.0",
           "digest": "sha256:eaf58820b13b34a22d38651b1e0681c01c8e9dc08fbe38d32345d1329eba8f98",
