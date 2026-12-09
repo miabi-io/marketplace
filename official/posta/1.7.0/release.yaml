@@ -1,0 +1,13 @@
+released: "2026-12-09"
+notes: |
+  Posta 0.22.0: SMTP servers get priority and weight, failover with a circuit breaker that sets a
+  failing server aside, and per-server sending statistics. Each email records which SMTP server
+  delivered it, and the dashboard and analytics can be filtered by server, template, sender and
+  source. No configuration changes; the database migrates on start.
+
+  Image updates:
+  - `server`: `jkaninda/posta` 0.21.0 → 0.22.0
+  - `worker`: `jkaninda/posta` 0.21.0 → 0.22.0
+images:
+  server: sha256:79b1fa301887cdf148f805f9029114540ce06ecd7dd23550c33617de037ed681
+  worker: sha256:79b1fa301887cdf148f805f9029114540ce06ecd7dd23550c33617de037ed681
