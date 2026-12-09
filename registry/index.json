@@ -1,5 +1,5 @@
 {
-  "etag": "\"14f8ea56b7c2b32ffd79924b37a2b247d837ba584e41645ef4d54cdd801778d2\"",
+  "etag": "\"ca6785fbae038b5cd10b0bb97754670d5680daa336c276e5405b9356a32cc3c7\"",
   "generatedAt": "",
   "templates": [
     {
@@ -922,6 +922,20 @@
           "version": "1.0.0",
           "digest": "sha256:f83b1703fd707318bf5057118fd5818d9bd5aa77884fbcf8659964f9071140d1",
           "released": "2026-08-09"
+        }
+      ]
+    },
+    {
+      "name": "temporal",
+      "slug": "temporal",
+      "source": "official",
+      "display_name": "Temporal",
+      "category": "Development",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:c6cf61eb1669c9cd537ec9c255c7103b8a52cdb2c0e854f99c5fbb23c3a5d44b",
+          "released": "2026-12-09"
         }
       ]
     },
