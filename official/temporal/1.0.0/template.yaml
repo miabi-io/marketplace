@@ -1,0 +1,195 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: temporal
+  displayName: Temporal
+  version: 1.0.0
+  description: >-
+    Durable execution platform: workflows that survive crashes, retries, timers and human steps,
+    written as code with the Temporal SDKs. Runs the Temporal server, its Web UI and admin tools
+    on PostgreSQL.
+  category: Development
+  icon: https://cdn.simpleicons.org/temporal
+  homepage: https://temporal.io
+  tags: [workflows, orchestration, durable-execution, queues, automation]
+inputs:
+  - key: namespace
+    label: Namespace
+    help: Namespace created on first start, for your workers and the Web UI.
+    type: string
+    required: true
+    default: default
+    pattern: '^[a-zA-Z0-9][a-zA-Z0-9._-]{0,254}$'
+  - key: retention
+    label: Retention
+    help: How long closed workflow histories are kept in that namespace, in hours.
+    type: number
+    required: true
+    default: "720"
+    pattern: '^[1-9][0-9]{0,4}$'
+  - key: history_shards
+    label: History shards
+    help: >-
+      Fixed forever once the cluster is created. 128 suits a single server; use 512 or more only
+      if you expect thousands of workflows per second.
+    type: number
+    required: true
+    default: "128"
+    pattern: '^[1-9][0-9]{0,4}$'
+databases:
+  - name: db
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+  - name: visibility
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+volumes:
+  # admin-tools leaves schema-<version>.done here once the databases are migrated; the server waits for it.
+  - name: state
+configs:
+  - name: dynamicconfig
+    files:
+      dynamicconfig.yaml: |
+        limit.maxIDLength:
+          - value: 255
+stack:
+  description: Temporal server, Web UI and admin tools sharing PostgreSQL.
+applications:
+  - name: server
+    primary: true
+    image: temporalio/server
+    tag: "1.32.3"
+    command:
+      - sh
+      - -c
+      - |
+        v=$(temporal-server --version | awk '{print $3}')
+        until [ -f "/home/temporal/schema-$v.done" ]; do
+          echo "waiting for admin-tools to migrate the schema to $v"
+          sleep 3
+        done
+        exec /etc/temporal/entrypoint.sh
+    ports:
+      - container: 7233
+      - container: 7243
+        scheme: http
+    env:
+      DB: postgres12
+      POSTGRES_SEEDS: "{{ .databases.db.host }}"
+      DB_PORT: "{{ .databases.db.port }}"
+      DBNAME: "{{ .databases.db.name }}"
+      POSTGRES_USER: "{{ .databases.db.user }}"
+      POSTGRES_PWD: "{{ .databases.db.password }}"
+      VISIBILITY_POSTGRES_SEEDS: "{{ .databases.visibility.host }}"
+      VISIBILITY_DB_PORT: "{{ .databases.visibility.port }}"
+      VISIBILITY_DBNAME: "{{ .databases.visibility.name }}"
+      VISIBILITY_POSTGRES_USER: "{{ .databases.visibility.user }}"
+      VISIBILITY_POSTGRES_PWD: "{{ .databases.visibility.password }}"
+      NUM_HISTORY_SHARDS: "{{ .inputs.history_shards }}"
+      BIND_ON_IP: 0.0.0.0
+      # Every service runs in this one container, so they find each other on loopback.
+      TEMPORAL_BROADCAST_ADDRESS: 127.0.0.1
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig/dynamicconfig.yaml
+      LOG_LEVEL: warn
+    secretEnv:
+      - POSTGRES_PWD
+      - VISIBILITY_POSTGRES_PWD
+    mounts:
+      - volume: state
+        path: /home/temporal
+      - config: dynamicconfig
+        key: dynamicconfig.yaml
+        path: /etc/temporal/dynamicconfig/dynamicconfig.yaml
+    resources:
+      memory: 1Gi
+    healthcheck:
+      type: http
+      path: /api/v1/system-info
+      port: 7243
+      intervalSeconds: 15
+      timeoutSeconds: 5
+      retries: 4
+      startPeriodSeconds: 150
+  - name: admin-tools
+    image: temporalio/admin-tools
+    tag: "1.32.3"
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        v=$(temporal-sql-tool --version | awk '{print $3}')
+        schema=/etc/temporal/schema/postgresql/v12
+        # Apps start while the databases are still being created, so retry instead of exiting.
+        migrate() {
+          export SQL_PASSWORD="$2"
+          sql="temporal-sql-tool --plugin postgres12 --ep $3 -p $4 -u $1 --db $5"
+          i=0
+          until $sql setup-schema -v 0.0 && $sql update-schema -d "$schema/$6/versioned"; do
+            i=$((i + 1))
+            [ "$i" -ge 60 ] && { echo "database $5 still unreachable after 5 minutes"; return 1; }
+            echo "database $5 not ready yet, retrying in 5s"
+            sleep 5
+          done
+          unset SQL_PASSWORD
+        }
+        migrate "$POSTGRES_USER" "$POSTGRES_PWD" "$POSTGRES_SEEDS" "$DB_PORT" "$DBNAME" temporal
+        migrate "$VISIBILITY_POSTGRES_USER" "$VISIBILITY_POSTGRES_PWD" "$VISIBILITY_POSTGRES_SEEDS" "$VISIBILITY_DB_PORT" "$VISIBILITY_DBNAME" visibility
+        touch "/home/temporal/schema-$v.done"
+        until temporal operator cluster health >/dev/null 2>&1; do sleep 3; done
+        if ! temporal operator namespace describe --namespace "$NAMESPACE" >/dev/null 2>&1; then
+          temporal operator namespace create --namespace "$NAMESPACE" --retention "${RETENTION_HOURS}h"
+        fi
+        echo "ready: schema $v, namespace $NAMESPACE"
+        trap exit INT HUP TERM
+        sleep infinity & wait
+    env:
+      POSTGRES_SEEDS: "{{ .databases.db.host }}"
+      DB_PORT: "{{ .databases.db.port }}"
+      DBNAME: "{{ .databases.db.name }}"
+      POSTGRES_USER: "{{ .databases.db.user }}"
+      POSTGRES_PWD: "{{ .databases.db.password }}"
+      VISIBILITY_POSTGRES_SEEDS: "{{ .databases.visibility.host }}"
+      VISIBILITY_DB_PORT: "{{ .databases.visibility.port }}"
+      VISIBILITY_DBNAME: "{{ .databases.visibility.name }}"
+      VISIBILITY_POSTGRES_USER: "{{ .databases.visibility.user }}"
+      VISIBILITY_POSTGRES_PWD: "{{ .databases.visibility.password }}"
+      TEMPORAL_ADDRESS: "{{ .applications.server.alias }}:7233"
+      NAMESPACE: "{{ .inputs.namespace }}"
+      RETENTION_HOURS: "{{ .inputs.retention }}"
+    secretEnv:
+      - POSTGRES_PWD
+      - VISIBILITY_POSTGRES_PWD
+    mounts:
+      - volume: state
+        path: /home/temporal
+    resources:
+      memory: 256Mi
+    healthcheck:
+      # Healthy once the schema of its own version is in place.
+      type: command
+      command: test -f "/home/temporal/schema-$(temporal-sql-tool --version | awk '{print $3}').done"
+      intervalSeconds: 15
+      retries: 4
+      startPeriodSeconds: 150
+  - name: ui
+    image: temporalio/ui
+    tag: "2.60.0"
+    ports:
+      - container: 8080
+        scheme: http
+    env:
+      TEMPORAL_ADDRESS: "{{ .applications.server.alias }}:7233"
+      TEMPORAL_DEFAULT_NAMESPACE: "{{ .inputs.namespace }}"
+    resources:
+      memory: 256Mi
+    healthcheck:
+      type: http
+      path: /
+      port: 8080
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20
