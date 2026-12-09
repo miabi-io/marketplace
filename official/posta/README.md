@@ -10,7 +10,7 @@ Source: **[goposta.dev](https://goposta.dev)**.
 
 A stack of two applications sharing one configuration:
 
-- `server` (image `jkaninda/posta:0.15.1`) on port 9000: the API and the
+- `server` (image `jkaninda/posta`) on port 9000: the API and the
   embedded dashboard
 - `worker` (same image, `worker` command): delivers queued mail with 10
   concurrent jobs and up to 5 retries, so it scales independently of the API

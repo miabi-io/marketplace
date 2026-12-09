@@ -1,5 +1,5 @@
 {
-  "etag": "\"1b10e6d1bc3326ec77bf1ae2825ce1b0dba7f662e6acb0780f5006f1003b2893\"",
+  "etag": "\"14f8ea56b7c2b32ffd79924b37a2b247d837ba584e41645ef4d54cdd801778d2\"",
   "generatedAt": "",
   "templates": [
     {
@@ -795,6 +795,11 @@
       "display_name": "Posta",
       "category": "Email",
       "versions": [
+        {
+          "version": "1.7.0",
+          "digest": "sha256:0459b5eb4794de310a718d930299851f5a8f124740ca1e3b3e69e61d4674419e",
+          "released": "2026-12-09"
+        },
         {
           "version": "1.6.0",
           "digest": "sha256:ae5fc57a526069713b69ab32c49d651b52394e4634816d8e34a094babdc29cd6",
