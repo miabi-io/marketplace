@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-07",
+  "checked_at": "2026-12-14",
   "templates": {
     "adminer": {
       "version": "2.0.0",
@@ -9,8 +9,8 @@
           "app": "adminer",
           "image": "adminer",
           "tag": "6.3.0",
-          "latest_in_major": "6.3.1",
-          "latest": "6.3.1",
+          "latest_in_major": "6.3.2",
+          "latest": "6.3.2",
           "status": "update"
         }
       ]
@@ -45,15 +45,15 @@
     },
     "anubis": {
       "version": "1.1.0",
-      "status": "current",
+      "status": "update",
       "apps": [
         {
           "app": "anubis",
           "image": "ghcr.io/techarohq/anubis",
           "tag": "v1.28.2",
-          "latest_in_major": "v1.28.2",
-          "latest": "v1.28.2",
-          "status": "current"
+          "latest_in_major": "v1.29.0",
+          "latest": "v1.29.0",
+          "status": "update"
         }
       ]
     },
@@ -94,7 +94,7 @@
           "image": "docker.dragonflydb.io/dragonflydb/dragonfly",
           "tag": "v1.40.2",
           "latest_in_major": "v1.40.2",
-          "latest": "v2.1.0",
+          "latest": "v2.2.0",
           "status": "major"
         }
       ]
@@ -135,8 +135,8 @@
           "app": "ghost",
           "image": "ghost",
           "tag": "6.75-alpine",
-          "latest_in_major": "6.81-alpine",
-          "latest": "6.81-alpine",
+          "latest_in_major": "6.83-alpine",
+          "latest": "6.83-alpine",
           "status": "update"
         }
       ]
@@ -163,8 +163,8 @@
           "app": "gitlab",
           "image": "gitlab/gitlab-ce",
           "tag": "19.5.3-ce.0",
-          "latest_in_major": "19.6.2-ce.0",
-          "latest": "19.6.2-ce.0",
+          "latest_in_major": "19.6.3-ce.0",
+          "latest": "19.6.3-ce.0",
           "status": "update"
         }
       ]
@@ -214,7 +214,7 @@
           "image": "grafana/grafana",
           "tag": "11.6.16",
           "latest_in_major": "11.6.16",
-          "latest": "13.3.2",
+          "latest": "13.4.0",
           "status": "major"
         }
       ]
@@ -346,7 +346,7 @@
           "image": "mattermost/mattermost-team-edition",
           "tag": "11.11.4",
           "latest_in_major": "11.11.5",
-          "latest": "12.1.1",
+          "latest": "12.2.0",
           "status": "major"
         }
       ]
@@ -360,7 +360,7 @@
           "image": "ghcr.io/mealie-recipes/mealie",
           "tag": "v2.8.0",
           "latest_in_major": "v2.8.0",
-          "latest": "v3.32.0",
+          "latest": "v3.33.0",
           "status": "major"
         }
       ]
@@ -402,7 +402,7 @@
           "image": "metabase/metabase",
           "tag": "v0.52.17",
           "latest_in_major": "v0.52.17",
-          "latest": "v0.65.8",
+          "latest": "v0.65.9",
           "status": "major"
         }
       ]
@@ -439,8 +439,8 @@
           "app": "n8n",
           "image": "n8nio/n8n",
           "tag": "1.123.92",
-          "latest_in_major": "1.123.104",
-          "latest": "3.5.4",
+          "latest_in_major": "1.123.108",
+          "latest": "3.6.4",
           "status": "major"
         }
       ]
@@ -536,7 +536,7 @@
           "image": "ghcr.io/open-webui/open-webui",
           "tag": "v0.11.4",
           "latest_in_major": "v0.11.4",
-          "latest": "v0.13.5",
+          "latest": "v0.14.0",
           "status": "major"
         }
       ]
@@ -573,8 +573,8 @@
           "app": "paperless",
           "image": "ghcr.io/paperless-ngx/paperless-ngx",
           "tag": "3.4.2",
-          "latest_in_major": "3.5.1",
-          "latest": "3.5.1",
+          "latest_in_major": "3.6.0",
+          "latest": "3.6.0",
           "status": "update"
         }
       ]
@@ -588,7 +588,7 @@
           "image": "dpage/pgadmin4",
           "tag": "8.14",
           "latest_in_major": "8.14",
-          "latest": "9.19",
+          "latest": "9.20",
           "status": "major"
         }
       ]
@@ -608,23 +608,23 @@
       ]
     },
     "posta": {
-      "version": "1.6.0",
+      "version": "1.7.0",
       "status": "major",
       "apps": [
         {
           "app": "server",
           "image": "jkaninda/posta",
-          "tag": "0.21.0",
-          "latest_in_major": "0.21.0",
-          "latest": "0.22.0",
+          "tag": "0.22.0",
+          "latest_in_major": "0.22.0",
+          "latest": "0.23.0",
           "status": "major"
         },
         {
           "app": "worker",
           "image": "jkaninda/posta",
-          "tag": "0.21.0",
-          "latest_in_major": "0.21.0",
-          "latest": "0.22.0",
+          "tag": "0.22.0",
+          "latest_in_major": "0.22.0",
+          "latest": "0.23.0",
           "status": "major"
         }
       ]
@@ -704,8 +704,38 @@
           "image": "stirlingtools/stirling-pdf",
           "tag": "2.14.3",
           "latest_in_major": "2.14.3",
-          "latest": "3.5.0",
+          "latest": "3.6.1",
           "status": "major"
+        }
+      ]
+    },
+    "temporal": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "server",
+          "image": "temporalio/server",
+          "tag": "1.32.3",
+          "latest_in_major": "1.32.3",
+          "latest": "1.32.3",
+          "status": "current"
+        },
+        {
+          "app": "admin-tools",
+          "image": "temporalio/admin-tools",
+          "tag": "1.32.3",
+          "latest_in_major": "1.32.3",
+          "latest": "1.32.3",
+          "status": "current"
+        },
+        {
+          "app": "ui",
+          "image": "temporalio/ui",
+          "tag": "2.60.0",
+          "latest_in_major": "2.60.1",
+          "latest": "2.60.1",
+          "status": "update"
         }
       ]
     },
@@ -802,22 +832,22 @@
           "image": "ghcr.io/requarks/wiki",
           "tag": "2.5.317",
           "latest_in_major": "2.5.317",
-          "latest": "3.8.1",
+          "latest": "3.10.0",
           "status": "major"
         }
       ]
     },
     "wordpress": {
       "version": "1.1.0",
-      "status": "current",
+      "status": "update",
       "apps": [
         {
           "app": "wordpress",
           "image": "wordpress",
           "tag": "7.1-php8.3-apache",
-          "latest_in_major": "7.1-php8.3-apache",
-          "latest": "7.1-php8.3-apache",
-          "status": "current"
+          "latest_in_major": "7.2-php8.3-apache",
+          "latest": "7.2-php8.3-apache",
+          "status": "update"
         }
       ]
     }
