@@ -129,3 +129,41 @@ func TestPrunableKeepsTheNewestVersions(t *testing.T) {
 		t.Errorf("pruned %v, want only 1.7.0: 1.8.0 and 1.6.0 are upgrade stepping stones", got)
 	}
 }
+
+func TestSecretWarnings(t *testing.T) {
+	m, err := manifest.Parse([]byte(`
+apiVersion: miabi.io/v1
+kind: Template
+metadata: {name: demo, displayName: Demo, version: 1.0.0}
+inputs:
+  - {key: admin_password, type: password}
+  - {key: site, type: string}
+databases:
+  - {name: db, engine: postgres}
+configs:
+  - name: app
+    files:
+      leaks.yaml: "pw: {{ .inputs.admin_password }}"
+      db.yaml: "url: {{ .databases.db.uri }}"
+      safe.yaml: "site: {{ .inputs.site }}\npw: ${{ env.PW }}\nhost: {{ .databases.db.host }}"
+applications:
+  - name: web
+    image: demo
+    env: {PW: "{{ .inputs.admin_password }}", KEY: "${{ secrets.API_KEY }}"}
+    secretEnv: [PW]
+    mounts:
+      - {config: app, path: /etc/app}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(secretWarnings(m), "\n")
+	for _, want := range []string{"API_KEY", "file db.yaml", "file leaks.yaml"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "safe.yaml") {
+		t.Errorf("safe.yaml flagged:\n%s", got)
+	}
+}

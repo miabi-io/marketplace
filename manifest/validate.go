@@ -85,6 +85,9 @@ func (m *Manifest) Validate() error {
 		if in.Length < 0 {
 			return fmt.Errorf("input %q: length cannot be negative", in.Key)
 		}
+		if err := m.validateSecretInput(in); err != nil {
+			return err
+		}
 	}
 
 	// Databases: unique names, known engine, valid placement, redis not shared.
@@ -144,6 +147,12 @@ func (m *Manifest) Validate() error {
 		}
 	}
 	if err := m.validateRoutes(); err != nil {
+		return err
+	}
+	if err := m.validateConditions(); err != nil {
+		return err
+	}
+	if err := m.validateRefs(); err != nil {
 		return err
 	}
 

@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: posta
   displayName: Posta
-  version: 1.4.0
+  version: 1.9.0
   description: Self-hosted transactional email & SMTP platform — send, receive, and verify email.
   category: Email
   icon: https://github.com/goposta.png
@@ -13,7 +13,7 @@ metadata:
     email: me@jkaninda.dev
     website: https://jkaninda.dev
   tags: [email, smtp, transactional, mail, self-hosted]
-  minMiabi: "1.10.10" # routes
+  minMiabi: "1.10.37" # optional applications (when)
 
 inputs:
   - key: web_url
@@ -43,6 +43,12 @@ inputs:
     type: password
     generate: true
     length: 32
+  - key: worker_mode
+    label: Background worker
+    help: "dedicated runs deliveries, retries and webhooks in their own service that scales on its own; embedded runs them inside the server, for a smaller install."
+    type: select
+    options: [dedicated, embedded]
+    default: dedicated
   - key: encryption_key
     label: Encryption key
     help: AES-256-GCM key used to encrypt stored SMTP passwords. Leave blank to auto-generate.
@@ -89,7 +95,7 @@ applications:
   - name: server
     primary: true
     image: jkaninda/posta
-    tag: "0.15.1"
+    tag: "0.23.0"
     ports:
       - container: 9000
         scheme: http
@@ -97,8 +103,8 @@ applications:
       POSTA_ADMIN_EMAIL: "{{ .inputs.admin_email }}"
       POSTA_ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
 
-      # Running jobs in-process too would double every delivery attempt.
-      POSTA_EMBEDDED_WORKER: "false"
+      # With the dedicated worker, running jobs in-process too would double every delivery attempt.
+      POSTA_EMBEDDED_WORKER: '{{ if eq .inputs.worker_mode "embedded" }}true{{ else }}false{{ end }}'
 
       # Email verification endpoint (results cached in Redis).
       POSTA_EMAIL_VERIFY_ENABLED: "true"
@@ -135,8 +141,9 @@ applications:
 
   # Same image with the `worker` command, so it scales independently of the API.
   - name: worker
+    when: { input: worker_mode, equals: dedicated }
     image: jkaninda/posta
-    tag: "0.15.1"
+    tag: "0.23.0"
     command: ["worker"]
     env:
       POSTA_WORKER_CONCURRENCY: "10"

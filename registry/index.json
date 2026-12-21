@@ -1,5 +1,5 @@
 {
-  "etag": "\"46661f3a74a9e24450e9a44ecacdb6c241df82bb787c3c4526fe7476bfbf92a8\"",
+  "etag": "\"81e17f225db6dbaf73e8eedcc0d60976ae0367373b441af06475397e5768f8da\"",
   "generatedAt": "",
   "templates": [
     {
@@ -796,6 +796,11 @@
       "category": "Email",
       "versions": [
         {
+          "version": "1.9.0",
+          "digest": "sha256:2f3c2b9597a92bdd154b258b665a2eb8e47c7c35247eca1cad09ea8322aa2e06",
+          "released": "2026-12-21"
+        },
+        {
           "version": "1.8.0",
           "digest": "sha256:da4ea8674b591af6e01b1eb5da58b5a72899914d2442f76744dd96c15afbb032",
           "released": "2026-12-21"
@@ -813,11 +818,6 @@
         {
           "version": "1.5.0",
           "digest": "sha256:5451361c7d5afd918aed259e8ab6ccca99af2af9fe80ef96e424c4fd962a94fa",
-          "released": "2026-11-08"
-        },
-        {
-          "version": "1.4.0",
-          "digest": "sha256:4d652e5b7db40a5036edb9895f1f0f81350b97322623fd4dbc055caeb07e1466",
           "released": "2026-11-08"
         }
       ]
