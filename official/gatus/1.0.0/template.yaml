@@ -1,0 +1,67 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: gatus
+  displayName: Gatus
+  version: 1.0.0
+  description: Developer-oriented health dashboard and status page, configured in YAML, with HTTP, TCP, DNS, ICMP and certificate checks and alerting.
+  category: Monitoring
+  icon: https://github.com/TwiN/gatus/raw/master/.github/assets/logo.png
+  homepage: https://gatus.io
+  tags: [monitoring, status-page, uptime, alerting, health-checks]
+inputs:
+  - key: title
+    label: Page title
+    type: string
+    default: Status
+  - key: endpoint_name
+    label: First endpoint name
+    help: A first check so the page is not empty. Add more in the config afterwards.
+    type: string
+    required: true
+    default: Website
+  - key: endpoint_url
+    label: First endpoint URL
+    type: string
+    required: true
+    pattern: "^https?://"
+    placeholder: https://example.com
+volumes:
+  - name: data
+configs:
+  - name: config
+    files:
+      config.yaml: |
+        storage:
+          type: sqlite
+          path: /data/data.db
+        ui:
+          title: "{{ .inputs.title }}"
+          header: "{{ .inputs.title }}"
+        endpoints:
+          - name: "{{ .inputs.endpoint_name }}"
+            group: core
+            url: "{{ .inputs.endpoint_url }}"
+            interval: 60s
+            conditions:
+              - "[STATUS] == 200"
+              - "[RESPONSE_TIME] < 1000"
+              - "[CERTIFICATE_EXPIRATION] > 168h"
+applications:
+  - name: gatus
+    primary: true
+    image: twinproduction/gatus
+    tag: "v5.38.0"
+    ports:
+      - container: 8080
+        scheme: http
+    env:
+      GATUS_CONFIG_PATH: /config/config.yaml
+    mounts:
+      - volume: data
+        path: /data
+      - config: config
+        key: config.yaml
+        path: /config/config.yaml
+    resources:
+      memory: 128Mi

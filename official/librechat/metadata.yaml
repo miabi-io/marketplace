@@ -1,0 +1,4 @@
+sourceRepo: https://github.com/LibreChat-AI/LibreChat
+updates:
+  meilisearch:
+    hold: Pinned to the version LibreChat's upstream compose ships; changing it needs an index migration.

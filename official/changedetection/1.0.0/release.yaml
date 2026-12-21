@@ -1,0 +1,4 @@
+released: "2026-12-21"
+images:
+  browser: sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935
+  changedetection: sha256:444db9ddda32fbec09b1026d3f9664367209fa1376b7e4f6cb11660fff45eb05

@@ -1,5 +1,5 @@
 {
-  "etag": "\"4c571315ff22d8761b14a0734fa710f47c38283caa9c0e923fde516e1bbfba6d\"",
+  "etag": "\"6f8f07ef6b9bf912de84d528fec67bba66effefae791b7521a4e1396cbeea23f\"",
   "generatedAt": "",
   "templates": [
     {
@@ -127,6 +127,20 @@
       ]
     },
     {
+      "name": "bookstack",
+      "slug": "bookstack",
+      "source": "official",
+      "display_name": "BookStack",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:a5d497a76b245cd6d52b93cb56298e45f370c9634c013b52e81973898d939794",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "certio",
       "slug": "certio",
       "source": "official",
@@ -146,6 +160,34 @@
         {
           "version": "1.2.0",
           "digest": "sha256:04eb092317b13640d42f7a7095187b7fdd38ae01639d0d8706945c4c6bb6f119"
+        }
+      ]
+    },
+    {
+      "name": "changedetection",
+      "slug": "changedetection",
+      "source": "official",
+      "display_name": "changedetection.io",
+      "category": "Monitoring",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e4945f2dea0cc585a233f3fd1dd5eefa83e85e38a2cfd2dfdd037237f309a123",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "directus",
+      "slug": "directus",
+      "source": "official",
+      "display_name": "Directus",
+      "category": "CMS",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0a9f6e17007a76a21b49bb6c30c169d7520123d4c95533777a1cd50d06f80c0a",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -196,6 +238,20 @@
       ]
     },
     {
+      "name": "excalidraw",
+      "slug": "excalidraw",
+      "source": "official",
+      "display_name": "Excalidraw",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:81e1fcb21b4f399eb8cd50d9a55a212552509f2d180a5964eba268d26a85fc80",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "forgejo",
       "slug": "forgejo",
       "source": "official",
@@ -230,6 +286,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:a99d6114d1c48189c86b74c73a1cc39ac492758b41d87ee18c1fa40209fafb62"
+        }
+      ]
+    },
+    {
+      "name": "gatus",
+      "slug": "gatus",
+      "source": "official",
+      "display_name": "Gatus",
+      "category": "Monitoring",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:c0ac7d53768012b90904814e5ae77c8b2ad6055c75f01a15ff4ceb7b48ce6db6",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -348,6 +418,34 @@
       ]
     },
     {
+      "name": "healthchecks",
+      "slug": "healthchecks",
+      "source": "official",
+      "display_name": "Healthchecks",
+      "category": "Monitoring",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:81a9b7716e21d27f5d9c8510a379cec3cb8f60e947e93f8d036bd7172a47eb62",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "infisical",
+      "slug": "infisical",
+      "source": "official",
+      "display_name": "Infisical",
+      "category": "Security",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e0e13d5f105f9e78838e9edbae1d7aa841b517fc7b9b43b2dc2c8706e5a7c7a0",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "invoiceninja",
       "slug": "invoiceninja",
       "source": "official",
@@ -410,6 +508,48 @@
       ]
     },
     {
+      "name": "langflow",
+      "slug": "langflow",
+      "source": "official",
+      "display_name": "Langflow",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4784b031ea07d5d878c068f709df748afa7b20cb8a3f4ee66da77153c6ffe38b",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "langfuse",
+      "slug": "langfuse",
+      "source": "official",
+      "display_name": "Langfuse",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:1a7d5c6add4c564d06e8b7d74a462d6414bac9cca1e4024aaa3a10606319be93",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "librechat",
+      "slug": "librechat",
+      "source": "official",
+      "display_name": "LibreChat",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:6d2e039d80b7453f4d7806c0a7ee591198ae42a9df55c8276beaf2ca05133d33",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "libsql",
       "slug": "libsql",
       "source": "official",
@@ -438,6 +578,34 @@
         {
           "version": "1.0.0",
           "digest": "sha256:9eb8c92b17624bef0a9dbc8ec448c57a0baba118d39fd9824e60913eb917d9a2"
+        }
+      ]
+    },
+    {
+      "name": "listmonk",
+      "slug": "listmonk",
+      "source": "official",
+      "display_name": "listmonk",
+      "category": "Email",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5a0b241a1a6fa938b91a7c55635adea23c85bc98fa23bf7194a855c2e1219be7",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "litellm",
+      "slug": "litellm",
+      "source": "official",
+      "display_name": "LiteLLM",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:6a8082c6eb1e1b263349d74ac1ca232ffa665766399b1e8afa1f071e67ad735b",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -643,6 +811,20 @@
       ]
     },
     {
+      "name": "nats",
+      "slug": "nats",
+      "source": "official",
+      "display_name": "NATS",
+      "category": "Database",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4a6dec9ee88e7ac3fe19a26d99edef052957875e66245fedd1c8b308c7daa854",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "navidrome",
       "slug": "navidrome",
       "source": "official",
@@ -729,6 +911,20 @@
       ]
     },
     {
+      "name": "ollama",
+      "slug": "ollama",
+      "source": "official",
+      "display_name": "Ollama",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:358955511947383d3a1fb7aea589c02a40078a31c985b33e986d03d8b6adcb68",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "open-webui",
       "slug": "open-webui",
       "source": "official",
@@ -757,6 +953,20 @@
           "version": "1.0.0",
           "digest": "sha256:44ef773b2e8a72ddddab94c661af6d367b07a6d6a717e2d6406e1cacdfbe1185",
           "released": "2026-09-29"
+        }
+      ]
+    },
+    {
+      "name": "outline",
+      "slug": "outline",
+      "source": "official",
+      "display_name": "Outline",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:500bafdc2329bc9d5d0679d6c04c0356f4b8a756f536f29e3788640ea1d1953d",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -807,6 +1017,20 @@
           "version": "1.0.0",
           "digest": "sha256:e43546e192dab3a81779a798edc33b0f732b83e3aaf3219dd9f913252ba31d1d",
           "released": "2026-06-27"
+        }
+      ]
+    },
+    {
+      "name": "plausible",
+      "slug": "plausible",
+      "source": "official",
+      "display_name": "Plausible Analytics",
+      "category": "Analytics",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:f042121c8a62db4f3fb25e8e022d52e98897068064f85061a2d54a5c01eada19",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -927,6 +1151,20 @@
       ]
     },
     {
+      "name": "searxng",
+      "slug": "searxng",
+      "source": "official",
+      "display_name": "SearXNG",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e5b5a3983a41acc27753c1ac97b1b72557b176f0db08d5f2eb36c83069120fea",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "stirling-pdf",
       "slug": "stirling-pdf",
       "source": "official",
@@ -955,6 +1193,20 @@
       ]
     },
     {
+      "name": "typesense",
+      "slug": "typesense",
+      "source": "official",
+      "display_name": "Typesense",
+      "category": "Database",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:977e39777f7a27c8cd02ad330a169499f0cc2130c8ae7d00d7bd2378ac9f7d6a",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "umami",
       "slug": "umami",
       "source": "official",
@@ -969,6 +1221,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:9eed29c07d57a874fef365ae29892824e7497d05c6a74c5f19f8fcedfed2ec43"
+        }
+      ]
+    },
+    {
+      "name": "unleash",
+      "slug": "unleash",
+      "source": "official",
+      "display_name": "Unleash",
+      "category": "Development",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:92c756a766ffe84e72dcdd7fccc82a0afe90026f1374281a59d5dc0888e9ef07",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -1117,6 +1383,20 @@
       ]
     },
     {
+      "name": "it-tools",
+      "slug": "it-tools",
+      "source": "community",
+      "display_name": "IT-Tools",
+      "category": "Development",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:dca16b20b89f362606c7430caab104a7f6ea7169fadefd0b55d404358af73d23",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "okapi-example",
       "slug": "okapi-example",
       "source": "community",
@@ -1127,6 +1407,20 @@
           "version": "1.0.0",
           "digest": "sha256:76d6816df23410aead64b5351e763c0913f17a0f6b3fb86f088f5992f97936f4",
           "released": "2026-06-27"
+        }
+      ]
+    },
+    {
+      "name": "pocketbase",
+      "slug": "pocketbase",
+      "source": "community",
+      "display_name": "PocketBase",
+      "category": "Development",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:f398081e0c03cab9da5558c461203ba4f4c83e3a7b7601a06582d64d31ea5ce5",
+          "released": "2026-12-21"
         }
       ]
     }

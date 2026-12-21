@@ -1,0 +1,58 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: pocketbase
+  displayName: PocketBase
+  version: 1.0.0
+  description: Open-source backend in one file, with an embedded SQLite database, realtime subscriptions, auth, file storage and an admin dashboard.
+  category: Development
+  icon: https://cdn.simpleicons.org/pocketbase
+  homepage: https://pocketbase.io
+  tags: [backend, baas, sqlite, realtime, auth, api]
+inputs:
+  - key: admin_email
+    label: Superuser e-mail
+    help: The dashboard superuser, created or updated on every start.
+    type: string
+    required: true
+    pattern: "^[^@\\s]+@[^@\\s]+$"
+    placeholder: admin@example.com
+  - key: admin_password
+    label: Superuser password
+    help: Leave blank to auto-generate. Re-applied on every start, so change it here rather than in the dashboard.
+    type: password
+    generate: true
+    length: 24
+    required: true
+volumes:
+  - name: data
+  - name: public
+  - name: hooks
+applications:
+  - name: pocketbase
+    primary: true
+    image: ghcr.io/muchobien/pocketbase
+    tag: "0.43.3"
+    ports:
+      - container: 8090
+        scheme: http
+    env:
+      PB_ADMIN_EMAIL: "{{ .inputs.admin_email }}"
+      PB_ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+    secretEnv:
+      - PB_ADMIN_PASSWORD
+    mounts:
+      - volume: data
+        path: /pb_data
+      - volume: public
+        path: /pb_public
+      - volume: hooks
+        path: /pb_hooks
+    healthcheck:
+      type: http
+      path: /api/health
+      port: 8090
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 10

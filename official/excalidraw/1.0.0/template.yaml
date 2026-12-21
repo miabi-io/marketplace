@@ -1,0 +1,30 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: excalidraw
+  displayName: Excalidraw
+  version: 1.0.0
+  description: Virtual whiteboard for hand-drawn style diagrams and sketches. Drawings stay in the browser.
+  category: Productivity
+  icon: https://cdn.simpleicons.org/excalidraw
+  homepage: https://excalidraw.com
+  tags: [whiteboard, diagrams, drawing, sketch]
+applications:
+  - name: excalidraw
+    primary: true
+    image: excalidraw/excalidraw
+    # Upstream publishes only latest and commit tags; each template version pins the digest.
+    tag: "latest"
+    ports:
+      - container: 80
+        scheme: http
+    resources:
+      memory: 64Mi
+    healthcheck:
+      type: http
+      path: /
+      port: 80
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 5

@@ -1,0 +1,4 @@
+released: "2026-12-21"
+images:
+  librechat: sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+  meilisearch: sha256:8b57fc3c7f46535ddef3828df1538465ac19d892eb57c9a10da6df0880bd5856

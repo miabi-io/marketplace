@@ -1,5 +1,5 @@
 {
-  "etag": "\"4c571315ff22d8761b14a0734fa710f47c38283caa9c0e923fde516e1bbfba6d\"",
+  "etag": "\"6f8f07ef6b9bf912de84d528fec67bba66effefae791b7521a4e1396cbeea23f\"",
   "generatedAt": "",
   "templates": [
     {
@@ -191,6 +191,24 @@
       ]
     },
     {
+      "name": "bookstack",
+      "slug": "bookstack",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:a5d497a76b245cd6d52b93cb56298e45f370c9634c013b52e81973898d939794",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: bookstack\n  displayName: BookStack\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Simple, self-hosted wiki that organises documentation into shelves, books, chapters and pages.\n  category: Productivity\n  icon: https://cdn.simpleicons.org/bookstack\n  homepage: https://www.bookstackapp.com\n  tags: [wiki, documentation, knowledge-base, notes]\ninputs:\n  - key: app_url\n    label: Public URL\n    help: The address BookStack is served on, without a trailing slash. Links and assets are built from it, so it must be the address people actually visit.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+(/.*[^/])?$\"\n    placeholder: https://docs.example.com\n  - key: app_key\n    label: App key\n    help: Encrypts sessions and stored secrets. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: timezone\n    label: Timezone\n    type: string\n    default: Etc/UTC\ndatabases:\n  - name: db\n    engine: mysql\n    version: \"8.4\"\n    placement: auto\nvolumes:\n  - name: config\napplications:\n  - name: bookstack\n    primary: true\n    image: lscr.io/linuxserver/bookstack\n    tag: \"26.12.1\"\n    ports:\n      - container: 80\n        scheme: http\n    env:\n      PUID: \"1000\"\n      PGID: \"1000\"\n      TZ: \"{{ .inputs.timezone }}\"\n      APP_URL: \"{{ .inputs.app_url }}\"\n      APP_KEY: \"base64:{{ base64 .inputs.app_key }}\"\n      DB_HOST: \"{{ .databases.db.host }}\"\n      DB_PORT: \"{{ .databases.db.port }}\"\n      DB_USERNAME: \"{{ .databases.db.user }}\"\n      DB_PASSWORD: \"{{ .databases.db.password }}\"\n      DB_DATABASE: \"{{ .databases.db.name }}\"\n    secretEnv:\n      - APP_KEY\n      - DB_PASSWORD\n    mounts:\n      - volume: config\n        path: /config\n    healthcheck:\n      type: http\n      path: /status\n      port: 80\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 90\nroutes:\n  - app: bookstack\n    host: \"{{ .inputs.app_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "bookstack": "sha256:7d4ed5088c55a7c4c32cbd50619928bdbc8f928a7e266f8b5b2388cd38f4662c"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "certio",
       "slug": "certio",
       "source": "official",
@@ -222,6 +240,43 @@
           "version": "1.2.0",
           "digest": "sha256:04eb092317b13640d42f7a7095187b7fdd38ae01639d0d8706945c4c6bb6f119",
           "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: certio\n  displayName: Certio\n  version: 1.2.0\n  description: Self-signed PKI and TLS certificate management — issue, renew, revoke and distribute internal certificates, with ACME and a CRL/OCSP responder.\n  category: Security\n  icon: https://raw.githubusercontent.com/jkaninda/certio/main/branding/logo.svg\n  homepage: https://github.com/jkaninda/certio\n  author:\n    name: Jonas Kaninda\n    email: me@jkaninda.dev\n    website: https://jkaninda.dev\n  tags: [pki, tls, certificates, ca, acme, security, self-hosted]\n  minMiabi: \"1.8.0\"\n\ninputs:\n  - key: base_url\n    label: Public URL\n    help: The URL Certio is served on. It is baked into the CRL distribution point of every certificate issued from here, so it must be the URL clients can actually reach — changing it later does not fix certificates already issued.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://certio.example.com\n  - key: admin_email\n    label: Admin email\n    help: The first administrator, created once on an empty database.\n    type: string\n    required: true\n    default: admin@example.com\n    pattern: '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'\n  - key: admin_password\n    label: Admin password\n    help: Password for the initial administrator. Leave blank to auto-generate, then change it after signing in.\n    type: password\n    required: true\n    generate: true\n    length: 20\n  - key: master_key\n    label: Master key\n    help: \"Encrypts every stored private key (AES-256-GCM). Leave blank to auto-generate — then copy it out and back it up somewhere other than this server: lose it, or change it, and every certificate's private key is unreadable. A pasted key must be 64 hex characters, base64 of 32 bytes, or exactly 32 characters.\"\n    type: password\n    required: true\n    generate: true\n    # Certio needs a 32-byte key; Miabi generates exactly `length` alphanumerics, so only 32 parses at boot.\n    length: 32\n    pattern: \"^([0-9a-fA-F]{64}|[A-Za-z0-9+/]{42,43}={0,2}|.{32})$\"\n  - key: jwt_secret\n    label: JWT secret\n    help: Signs dashboard sessions. Leave blank to auto-generate; rotating it only signs everyone out.\n    type: password\n    required: true\n    generate: true\n    length: 32\n  - key: organization\n    label: Organization\n    help: Default Organization (O) on issued certificates.\n    type: string\n    default: Example Ltd\n  - key: country\n    label: Country code\n    help: Default two-letter country (C) on issued certificates.\n    type: string\n    default: US\n    pattern: \"^[A-Za-z]{2}$\"\n\n# No volume: with Postgres, Certio keeps no state on its own filesystem.\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\n\napplications:\n  - name: certio\n    primary: true\n    image: jkaninda/certio\n    tag: \"0.2.1\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      # Refuses to boot without a real master key and JWT secret, and marks session cookies secure.\n      CERTIO_PRODUCTION: \"true\"\n      CERTIO_BASE_URL: \"{{ .inputs.base_url }}\"\n\n      CERTIO_DB_DRIVER: postgres\n      CERTIO_DB_URL: \"{{ .databases.db.uri }}\"\n\n      CERTIO_MASTER_KEY: \"{{ .inputs.master_key }}\"\n      CERTIO_JWT_SECRET: \"{{ .inputs.jwt_secret }}\"\n      CERTIO_ADMIN_EMAIL: \"{{ .inputs.admin_email }}\"\n      CERTIO_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n\n      CERTIO_DEFAULT_ORGANIZATION: \"{{ .inputs.organization }}\"\n      CERTIO_DEFAULT_COUNTRY: \"{{ .inputs.country }}\"\n\n      # once lets the issuer collect the private key, then closes the door.\n      CERTIO_KEY_DOWNLOAD_POLICY: once\n\n      # Renewal and expiry warnings run in-process.\n      CERTIO_SCHEDULER_ENABLED: \"true\"\n      CERTIO_SCHEDULER_INTERVAL: 1h\n      CERTIO_EXPIRY_WARN_DAYS: \"30\"\n\n      CERTIO_LOG_LEVEL: info\n      CERTIO_LOG_FORMAT: json\n    secretEnv:\n      - CERTIO_MASTER_KEY\n      - CERTIO_JWT_SECRET\n      - CERTIO_ADMIN_PASSWORD\n      - CERTIO_DB_URL\n    healthcheck:\n      type: http\n      path: /health\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n"
+        }
+      ]
+    },
+    {
+      "name": "changedetection",
+      "slug": "changedetection",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e4945f2dea0cc585a233f3fd1dd5eefa83e85e38a2cfd2dfdd037237f309a123",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: changedetection\n  displayName: changedetection.io\n  version: 1.0.0\n  minMiabi: \"1.10.37\" # optional applications (when)\n  description: Website change detection and monitoring, with restock and price alerts and notifications to dozens of services.\n  category: Monitoring\n  icon: https://github.com/dgtlmoon/changedetection.io/raw/master/changedetectionio/static/images/avatar-256x256.png\n  homepage: https://changedetection.io\n  tags: [monitoring, change-detection, scraping, alerts, price-tracking]\ninputs:\n  - key: base_url\n    label: Public URL\n    help: Optional. Used for links back to the app in notifications.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://changes.example.com\n  - key: browser\n    label: Chrome browser\n    help: Adds a headless Chrome so watches can fetch JavaScript-heavy pages, take screenshots and use the visual selector. Uses about 1 GB more memory.\n    type: bool\n    default: \"false\"\nvolumes:\n  - name: datastore\napplications:\n  - name: changedetection\n    primary: true\n    image: ghcr.io/dgtlmoon/changedetection.io\n    tag: \"0.71.4\"\n    ports:\n      - container: 5000\n        scheme: http\n    env:\n      BASE_URL: \"{{ .inputs.base_url }}\"\n      PLAYWRIGHT_DRIVER_URL: '{{ if eq .inputs.browser \"true\" }}ws://{{ .applications.browser.alias }}:3000{{ end }}'\n    mounts:\n      - volume: datastore\n        path: /datastore\n    healthcheck:\n      type: http\n      path: /\n      port: 5000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 20\n  - name: browser\n    when: { input: browser, equals: \"true\" }\n    image: dgtlmoon/sockpuppetbrowser\n    tag: \"0.0.5\"\n    env:\n      SCREEN_WIDTH: \"1920\"\n      SCREEN_HEIGHT: \"1024\"\n      SCREEN_DEPTH: \"16\"\n      MAX_CONCURRENT_CHROME_PROCESSES: \"4\"\n    resources:\n      memory: 1Gi\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "browser": "sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935",
+              "changedetection": "sha256:444db9ddda32fbec09b1026d3f9664367209fa1376b7e4f6cb11660fff45eb05"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "directus",
+      "slug": "directus",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0a9f6e17007a76a21b49bb6c30c169d7520123d4c95533777a1cd50d06f80c0a",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: directus\n  displayName: Directus\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Headless CMS and data platform that turns a SQL database into a REST and GraphQL API with a no-code admin app.\n  category: CMS\n  icon: https://cdn.simpleicons.org/directus\n  homepage: https://directus.io\n  tags: [cms, headless-cms, api, graphql, backend]\ninputs:\n  - key: public_url\n    label: Public URL\n    help: The address Directus is served on. Asset URLs, password-reset and SSO links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://cms.example.com\n  - key: admin_email\n    label: Admin e-mail\n    help: The first administrator, created on first start.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start; change it later in the app.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: secret\n    label: Secret\n    help: Signs access tokens. Leave blank to auto-generate; changing it later signs everyone out.\n    type: password\n    generate: true\n    length: 48\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: uploads\n  - name: extensions\napplications:\n  - name: directus\n    primary: true\n    image: directus/directus\n    tag: \"12.7.0\"\n    ports:\n      - container: 8055\n        scheme: http\n    env:\n      PUBLIC_URL: \"{{ .inputs.public_url }}\"\n      SECRET: \"{{ .inputs.secret }}\"\n      ADMIN_EMAIL: \"{{ .inputs.admin_email }}\"\n      ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n      DB_CLIENT: pg\n      DB_HOST: \"{{ .databases.db.host }}\"\n      DB_PORT: \"{{ .databases.db.port }}\"\n      DB_DATABASE: \"{{ .databases.db.name }}\"\n      DB_USER: \"{{ .databases.db.user }}\"\n      DB_PASSWORD: \"{{ .databases.db.password }}\"\n      STORAGE_LOCATIONS: local\n      STORAGE_LOCAL_ROOT: /directus/uploads\n      EXTENSIONS_PATH: /directus/extensions\n      WEBSOCKETS_ENABLED: \"true\"\n    secretEnv:\n      - SECRET\n      - ADMIN_PASSWORD\n      - DB_PASSWORD\n    mounts:\n      - volume: uploads\n        path: /directus/uploads\n      - volume: extensions\n        path: /directus/extensions\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /server/ping\n      port: 8055\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\nroutes:\n  - app: directus\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "directus": "sha256:f197911d949a37d882f781b0381955b851c86625435014cd67bdaf3eabcff2a7"
+            }
+          }
         }
       ]
     },
@@ -285,6 +340,24 @@
       ]
     },
     {
+      "name": "excalidraw",
+      "slug": "excalidraw",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:81e1fcb21b4f399eb8cd50d9a55a212552509f2d180a5964eba268d26a85fc80",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: excalidraw\n  displayName: Excalidraw\n  version: 1.0.0\n  description: Virtual whiteboard for hand-drawn style diagrams and sketches. Drawings stay in the browser.\n  category: Productivity\n  icon: https://cdn.simpleicons.org/excalidraw\n  homepage: https://excalidraw.com\n  tags: [whiteboard, diagrams, drawing, sketch]\napplications:\n  - name: excalidraw\n    primary: true\n    image: excalidraw/excalidraw\n    # Upstream publishes only latest and commit tags; each template version pins the digest.\n    tag: \"latest\"\n    ports:\n      - container: 80\n        scheme: http\n    resources:\n      memory: 64Mi\n    healthcheck:\n      type: http\n      path: /\n      port: 80\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 5\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "excalidraw": "sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "forgejo",
       "slug": "forgejo",
       "source": "official",
@@ -336,6 +409,24 @@
           "version": "1.0.0",
           "digest": "sha256:a99d6114d1c48189c86b74c73a1cc39ac492758b41d87ee18c1fa40209fafb62",
           "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: freshrss\n  displayName: FreshRSS\n  version: 1.0.0\n  description: Self-hosted, lightweight RSS/Atom feed aggregator (SQLite-backed).\n  category: News\n  icon: https://cdn.simpleicons.org/freshrss\n  homepage: https://freshrss.org\n  tags: [rss, news, feeds, reader]\ninputs:\n  - key: timezone\n    label: Timezone\n    help: IANA timezone used for feed timestamps and the cron refresh.\n    type: string\n    default: UTC\nvolumes:\n  - name: data\napplications:\n  - name: freshrss\n    primary: true\n    image: freshrss/freshrss\n    tag: \"1.24.3\"\n    ports:\n      - container: 80\n        scheme: http\n    env:\n      TZ: \"{{ .inputs.timezone }}\"\n      CRON_MIN: \"*/20\"\n    mounts:\n      - volume: data\n        path: /var/www/FreshRSS/data\n    healthcheck:\n      type: http\n      path: /\n      port: 80\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 15\n"
+        }
+      ]
+    },
+    {
+      "name": "gatus",
+      "slug": "gatus",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:c0ac7d53768012b90904814e5ae77c8b2ad6055c75f01a15ff4ceb7b48ce6db6",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: gatus\n  displayName: Gatus\n  version: 1.0.0\n  description: Developer-oriented health dashboard and status page, configured in YAML, with HTTP, TCP, DNS, ICMP and certificate checks and alerting.\n  category: Monitoring\n  icon: https://github.com/TwiN/gatus/raw/master/.github/assets/logo.png\n  homepage: https://gatus.io\n  tags: [monitoring, status-page, uptime, alerting, health-checks]\ninputs:\n  - key: title\n    label: Page title\n    type: string\n    default: Status\n  - key: endpoint_name\n    label: First endpoint name\n    help: A first check so the page is not empty. Add more in the config afterwards.\n    type: string\n    required: true\n    default: Website\n  - key: endpoint_url\n    label: First endpoint URL\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://example.com\nvolumes:\n  - name: data\nconfigs:\n  - name: config\n    files:\n      config.yaml: |\n        storage:\n          type: sqlite\n          path: /data/data.db\n        ui:\n          title: \"{{ .inputs.title }}\"\n          header: \"{{ .inputs.title }}\"\n        endpoints:\n          - name: \"{{ .inputs.endpoint_name }}\"\n            group: core\n            url: \"{{ .inputs.endpoint_url }}\"\n            interval: 60s\n            conditions:\n              - \"[STATUS] == 200\"\n              - \"[RESPONSE_TIME] \u003c 1000\"\n              - \"[CERTIFICATE_EXPIRATION] \u003e 168h\"\napplications:\n  - name: gatus\n    primary: true\n    image: twinproduction/gatus\n    tag: \"v5.38.0\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      GATUS_CONFIG_PATH: /config/config.yaml\n    mounts:\n      - volume: data\n        path: /data\n      - config: config\n        key: config.yaml\n        path: /config/config.yaml\n    resources:\n      memory: 128Mi\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "gatus": "sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415"
+            }
+          }
         }
       ]
     },
@@ -507,6 +598,42 @@
       ]
     },
     {
+      "name": "healthchecks",
+      "slug": "healthchecks",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:81a9b7716e21d27f5d9c8510a379cec3cb8f60e947e93f8d036bd7172a47eb62",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: healthchecks\n  displayName: Healthchecks\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Cron job and background task monitoring. Jobs ping a URL when they run; you are alerted when a ping is late or missing.\n  category: Monitoring\n  icon: https://github.com/healthchecks/healthchecks/raw/master/static/img/favicon.svg\n  homepage: https://healthchecks.io\n  tags: [monitoring, cron, alerting, heartbeat, dead-mans-switch]\ninputs:\n  - key: site_root\n    label: Public URL\n    help: The address Healthchecks is served on, without a trailing slash. Ping URLs and e-mail links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://hc.example.com\n  - key: site_name\n    label: Site name\n    type: string\n    default: Healthchecks\n  - key: admin_email\n    label: Admin e-mail\n    help: A superuser created on first start, who can sign in with a password.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: secret_key\n    label: Secret key\n    help: Signs sessions. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 50\n    required: true\n  - key: registration_open\n    label: Open registration\n    help: Let anyone with an e-mail address create an account. Sign-up needs a working SMTP sender.\n    type: bool\n    default: \"false\"\n  - key: from_email\n    label: Sender address\n    type: string\n    default: healthchecks@example.com\n  - key: smtp_host\n    label: SMTP host\n    help: Leave blank to run without mail. E-mail alerts, sign-up and sign-in links need a working sender.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: healthchecks\n    primary: true\n    image: healthchecks/healthchecks\n    tag: \"v5.1\"\n    command:\n      - bash\n      - -c\n      - |\n        set -e\n        ./manage.py migrate --no-input\n        if ! ./manage.py shell -c \"import os, sys; from django.contrib.auth.models import User; sys.exit(0 if User.objects.filter(email=os.environ['ADMIN_EMAIL'].lower()).exists() else 1)\"; then\n          ./manage.py createsuperuser --email \"$ADMIN_EMAIL\" --password \"$ADMIN_PASSWORD\"\n        fi\n        unset ADMIN_PASSWORD\n        exec ./run.sh\n    ports:\n      - container: 8000\n        scheme: http\n    env:\n      DEBUG: \"False\"\n      SECRET_KEY: \"{{ .inputs.secret_key }}\"\n      SITE_ROOT: \"{{ .inputs.site_root }}\"\n      SITE_NAME: \"{{ .inputs.site_name }}\"\n      # The in-container health probe sends Host: 127.0.0.1; the gateway already restricts hostnames.\n      ALLOWED_HOSTS: \"*\"\n      REGISTRATION_OPEN: '{{ if eq .inputs.registration_open \"true\" }}True{{ else }}False{{ end }}'\n      ADMIN_EMAIL: \"{{ .inputs.admin_email }}\"\n      ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n      DB: postgres\n      DB_HOST: \"{{ .databases.db.host }}\"\n      DB_PORT: \"{{ .databases.db.port }}\"\n      DB_NAME: \"{{ .databases.db.name }}\"\n      DB_USER: \"{{ .databases.db.user }}\"\n      DB_PASSWORD: \"{{ .databases.db.password }}\"\n      DB_SSLMODE: disable\n      DEFAULT_FROM_EMAIL: \"{{ .inputs.from_email }}\"\n      EMAIL_HOST: \"{{ .inputs.smtp_host }}\"\n      EMAIL_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      EMAIL_HOST_USER: \"{{ .inputs.smtp_username }}\"\n      EMAIL_HOST_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      EMAIL_USE_TLS: '{{ if eq .inputs.smtp_port \"465\" }}False{{ else }}True{{ end }}'\n      EMAIL_USE_SSL: '{{ if eq .inputs.smtp_port \"465\" }}True{{ else }}False{{ end }}'\n      GUNICORN_WORKERS: \"2\"\n    secretEnv:\n      - SECRET_KEY\n      - ADMIN_PASSWORD\n      - DB_PASSWORD\n      - EMAIL_HOST_PASSWORD\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /api/v3/status/\n      port: 8000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 60\nroutes:\n  - app: healthchecks\n    host: \"{{ .inputs.site_root }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "healthchecks": "sha256:b9bbb91f605a57715808cb0c356e7e426727cd0223cc4138d1d2ef07b073f09b"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "infisical",
+      "slug": "infisical",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e0e13d5f105f9e78838e9edbae1d7aa841b517fc7b9b43b2dc2c8706e5a7c7a0",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: infisical\n  displayName: Infisical\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Secrets management platform to sync secrets and configs across teams, environments and infrastructure, with versioning, rotation and audit logs.\n  category: Security\n  icon: https://github.com/Infisical.png\n  homepage: https://infisical.com\n  tags: [secrets, security, vault, configuration, devops]\ninputs:\n  - key: site_url\n    label: Public URL\n    help: The address Infisical is served on. Invitations, SSO callbacks and CLI logins are built from it.\n    type: string\n    required: true\n    pattern: \"^https://\"\n    placeholder: https://secrets.example.com\n  - key: encryption_key\n    label: Root encryption key\n    help: Encrypts every stored secret. Leave blank to auto-generate, then keep a copy somewhere safe; without it the database can't be decrypted.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: auth_secret\n    label: Auth secret\n    help: Signs sessions and tokens. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: smtp_host\n    label: SMTP host\n    help: Optional, but invitations, e-mail verification and alerts need a working sender.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from_address\n    label: Sender address\n    type: string\n    default: infisical@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\napplications:\n  - name: infisical\n    primary: true\n    image: infisical/infisical\n    tag: \"v0.167.29\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      HOST: 0.0.0.0\n      PORT: \"8080\"\n      SITE_URL: \"{{ .inputs.site_url }}\"\n      ROOT_ENCRYPTION_KEY: \"{{ base64 .inputs.encryption_key }}\"\n      AUTH_SECRET: \"{{ base64 .inputs.auth_secret }}\"\n      DB_CONNECTION_URI: \"{{ .databases.db.uri }}\"\n      REDIS_URL: \"{{ .databases.redis.uri }}\"\n      TELEMETRY_ENABLED: \"false\"\n      SMTP_HOST: \"{{ .inputs.smtp_host }}\"\n      SMTP_PORT: \"{{ .inputs.smtp_port }}\"\n      SMTP_USERNAME: \"{{ .inputs.smtp_username }}\"\n      SMTP_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      SMTP_FROM_ADDRESS: \"{{ .inputs.smtp_from_address }}\"\n      SMTP_FROM_NAME: Infisical\n    secretEnv:\n      - ROOT_ENCRYPTION_KEY\n      - AUTH_SECRET\n      - DB_CONNECTION_URI\n      - REDIS_URL\n      - SMTP_PASSWORD\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /api/status\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 120\nroutes:\n  - app: infisical\n    host: \"{{ .inputs.site_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "infisical": "sha256:f734ecff139662a9fe37af530706fda2cbef8510ddd35a360ef427a71385542a"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "invoiceninja",
       "slug": "invoiceninja",
       "source": "official",
@@ -590,6 +717,64 @@
       ]
     },
     {
+      "name": "langflow",
+      "slug": "langflow",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4784b031ea07d5d878c068f709df748afa7b20cb8a3f4ee66da77153c6ffe38b",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: langflow\n  displayName: Langflow\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Visual builder for AI agents and RAG workflows. Drag and drop models, tools and vector stores, then serve each flow as an API or MCP server.\n  category: AI\n  icon: https://github.com/langflow-ai.png\n  homepage: https://www.langflow.org\n  tags: [ai, agents, rag, workflows, low-code, mcp]\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address Langflow is served on.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://flows.example.com\n  - key: superuser\n    label: Admin username\n    type: string\n    required: true\n    default: admin\n  - key: superuser_password\n    label: Admin password\n    help: Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: secret_key\n    label: Secret key\n    help: Encrypts API keys and credentials stored in flows. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 48\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: data\napplications:\n  - name: langflow\n    primary: true\n    image: langflowai/langflow\n    tag: \"1.14.1\"\n    ports:\n      - container: 7860\n        scheme: http\n    env:\n      LANGFLOW_HOST: 0.0.0.0\n      LANGFLOW_PORT: \"7860\"\n      LANGFLOW_DATABASE_URL: \"postgresql://{{ .databases.db.user }}:{{ .databases.db.password }}@{{ .databases.db.host }}:{{ .databases.db.port }}/{{ .databases.db.name }}\"\n      LANGFLOW_CONFIG_DIR: /app/langflow\n      LANGFLOW_AUTO_LOGIN: \"false\"\n      LANGFLOW_SUPERUSER: \"{{ .inputs.superuser }}\"\n      LANGFLOW_SUPERUSER_PASSWORD: \"{{ .inputs.superuser_password }}\"\n      LANGFLOW_SECRET_KEY: \"{{ .inputs.secret_key }}\"\n      LANGFLOW_NEW_USER_IS_ACTIVE: \"false\"\n      DO_NOT_TRACK: \"true\"\n    secretEnv:\n      - LANGFLOW_DATABASE_URL\n      - LANGFLOW_SUPERUSER_PASSWORD\n      - LANGFLOW_SECRET_KEY\n    mounts:\n      - volume: data\n        path: /app/langflow\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /health\n      port: 7860\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\nroutes:\n  - app: langflow\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "langflow": "sha256:dc6cfd3439a5996644bfccc0a4ef6cc14c6a1006378a8ebb6a6b4d3353ae1f33"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "langfuse",
+      "slug": "langfuse",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:1a7d5c6add4c564d06e8b7d74a462d6414bac9cca1e4024aaa3a10606319be93",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: langfuse\n  displayName: Langfuse\n  version: 1.0.0\n  minMiabi: \"1.10.36\" # entrypoint\n  description: LLM engineering platform for tracing, evaluations, prompt management and metrics of AI applications and agents.\n  category: AI\n  icon: https://github.com/langfuse.png\n  homepage: https://langfuse.com\n  tags: [ai, llm, observability, tracing, evaluation, prompts]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Langfuse is served on. Sign-in callbacks and links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://langfuse.example.com\n  - key: admin_email\n    label: Admin e-mail\n    help: An admin account, organization and project are created on first start.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: project_key\n    label: Project API key\n    help: The first project's keys are pk-lf-\u003cthis\u003e and sk-lf-\u003cthis\u003e. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: disable_signup\n    label: Disable sign-up\n    help: On keeps the instance invite-only.\n    type: bool\n    default: \"true\"\n  - key: secret_seed\n    label: Secret seed\n    help: Langfuse's encryption key is derived from it. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: nextauth_secret\n    label: Session secret\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: salt\n    label: API key salt\n    help: Hashes API keys. Leave blank to auto-generate; changing it invalidates every key.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: clickhouse_password\n    label: ClickHouse password\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: s3_password\n    label: Object storage password\n    type: password\n    generate: true\n    length: 32\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\n  # Dedicated: BullMQ queues need their own Redis.\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\nvolumes:\n  - name: clickhouse\n  - name: s3\nstack:\n  description: Langfuse web and worker with PostgreSQL, Redis, ClickHouse and MinIO object storage.\napplications:\n  - name: web\n    primary: true\n    image: langfuse/langfuse\n    tag: \"4.101.0\"\n    # Apps start together; migrations exit if ClickHouse is not up yet, and the encryption key must be hex.\n    entrypoint: [\"sh\", \"-c\"]\n    command:\n      - |\n        until wget -q -O /dev/null \"$CLICKHOUSE_URL/ping\" \u0026\u0026 wget -q -O /dev/null \"$LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT/minio/health/live\"; do\n          echo \"waiting for ClickHouse and object storage\"\n          sleep 3\n        done\n        ENCRYPTION_KEY=$(printf '%s' \"$SECRET_SEED\" | sha256sum | cut -d' ' -f1)\n        export ENCRYPTION_KEY\n        unset SECRET_SEED\n        exec dumb-init -- ./web/entrypoint.sh node ./web/server.js\n    ports:\n      - container: 3000\n        scheme: http\n    env: \u0026env\n      # Next.js otherwise binds only to the container hostname, which the loopback health probe can't reach.\n      HOSTNAME: \"::\"\n      NEXTAUTH_URL: \"{{ .inputs.url }}\"\n      NEXTAUTH_SECRET: \"{{ .inputs.nextauth_secret }}\"\n      SALT: \"{{ .inputs.salt }}\"\n      SECRET_SEED: \"{{ .inputs.secret_seed }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      REDIS_CONNECTION_STRING: \"{{ .databases.redis.uri }}\"\n      CLICKHOUSE_URL: \"http://{{ .applications.clickhouse.alias }}:8123\"\n      CLICKHOUSE_MIGRATION_URL: \"clickhouse://{{ .applications.clickhouse.alias }}:9000\"\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: \"{{ .inputs.clickhouse_password }}\"\n      CLICKHOUSE_CLUSTER_ENABLED: \"false\"\n      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto\n      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: \"{{ .inputs.s3_password }}\"\n      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: \"http://{{ .applications.minio.alias }}:9000\"\n      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/\n      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto\n      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: \"{{ .inputs.s3_password }}\"\n      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: \"http://{{ .applications.minio.alias }}:9000\"\n      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/\n      AUTH_DISABLE_SIGNUP: \"{{ .inputs.disable_signup }}\"\n      TELEMETRY_ENABLED: \"false\"\n      LANGFUSE_INIT_ORG_ID: default-org\n      LANGFUSE_INIT_ORG_NAME: Default\n      LANGFUSE_INIT_PROJECT_ID: default-project\n      LANGFUSE_INIT_PROJECT_NAME: Default\n      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: \"pk-lf-{{ .inputs.project_key }}\"\n      LANGFUSE_INIT_PROJECT_SECRET_KEY: \"sk-lf-{{ .inputs.project_key }}\"\n      LANGFUSE_INIT_USER_EMAIL: \"{{ .inputs.admin_email }}\"\n      LANGFUSE_INIT_USER_NAME: Admin\n      LANGFUSE_INIT_USER_PASSWORD: \"{{ .inputs.admin_password }}\"\n    secretEnv: \u0026secretEnv\n      - NEXTAUTH_SECRET\n      - SALT\n      - SECRET_SEED\n      - DATABASE_URL\n      - REDIS_CONNECTION_STRING\n      - CLICKHOUSE_PASSWORD\n      - LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY\n      - LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY\n      - LANGFUSE_INIT_PROJECT_SECRET_KEY\n      - LANGFUSE_INIT_USER_PASSWORD\n    resources:\n      memory: 1536Mi\n    healthcheck:\n      type: http\n      path: /api/public/health\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\n  - name: worker\n    image: langfuse/langfuse-worker\n    tag: \"4.101.0\"\n    entrypoint: [\"sh\", \"-c\"]\n    command:\n      - |\n        until wget -q -O /dev/null \"$CLICKHOUSE_URL/ping\" \u0026\u0026 wget -q -O /dev/null \"$LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT/minio/health/live\"; do\n          echo \"waiting for ClickHouse and object storage\"\n          sleep 3\n        done\n        ENCRYPTION_KEY=$(printf '%s' \"$SECRET_SEED\" | sha256sum | cut -d' ' -f1)\n        export ENCRYPTION_KEY\n        unset SECRET_SEED\n        exec dumb-init -- ./worker/entrypoint.sh node worker/dist/index.js\n    env: *env\n    secretEnv: *secretEnv\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /api/health\n      port: 3030\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\n  - name: clickhouse\n    image: clickhouse/clickhouse-server\n    # Pinned to the version Langfuse's upstream compose ships.\n    tag: \"26.3.62.3\"\n    env:\n      CLICKHOUSE_DB: default\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: \"{{ .inputs.clickhouse_password }}\"\n    secretEnv:\n      - CLICKHOUSE_PASSWORD\n    mounts:\n      - volume: clickhouse\n        path: /var/lib/clickhouse\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /ping\n      port: 8123\n      intervalSeconds: 15\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\n  - name: minio\n    image: cgr.dev/chainguard/minio\n    # Chainguard publishes only latest for free; each template version pins the digest.\n    tag: \"latest\"\n    entrypoint: [\"sh\", \"-c\"]\n    command:\n      - mkdir -p /data/langfuse \u0026\u0026 exec minio server --address :9000 /data\n    env:\n      MINIO_ROOT_USER: langfuse\n      MINIO_ROOT_PASSWORD: \"{{ .inputs.s3_password }}\"\n    secretEnv:\n      - MINIO_ROOT_PASSWORD\n    mounts:\n      - volume: s3\n        path: /data\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /minio/health/live\n      port: 9000\n      intervalSeconds: 15\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 20\nroutes:\n  - app: web\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "clickhouse": "sha256:de3e47c64078aa196dae2349e048fc98ba81947f651f5c20e06e46baea8ae40a",
+              "minio": "sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904",
+              "web": "sha256:4992628a2ba61e49224819c66a7de2aac7a0c7255ee51e1023ee492480ca0a47",
+              "worker": "sha256:870d9eda1a14f7667a13c2078a966a5968e932ac156f23651737d488a7729a85"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "librechat",
+      "slug": "librechat",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:6d2e039d80b7453f4d7806c0a7ee591198ae42a9df55c8276beaf2ca05133d33",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: librechat\n  displayName: LibreChat\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Multi-provider AI chat with agents, MCP tools, file chat, artifacts, presets and conversation search, for OpenAI, Anthropic, Google and local models.\n  category: AI\n  icon: https://github.com/LibreChat-AI.png\n  homepage: https://www.librechat.ai\n  tags: [ai, chat, llm, agents, mcp, chatgpt-alternative]\ninputs:\n  - key: public_url\n    label: Public URL\n    help: The address LibreChat is served on. Sign-in callbacks and share links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://chat.example.com\n  - key: allow_registration\n    label: Open registration\n    help: Let anyone who reaches the page create an account. The first account becomes the admin either way.\n    type: bool\n    default: \"true\"\n  - key: openai_api_key\n    label: OpenAI API key\n    help: Optional. Leave blank to let each user enter their own key.\n    type: password\n  - key: anthropic_api_key\n    label: Anthropic API key\n    help: Optional. Leave blank to let each user enter their own key.\n    type: password\n  - key: secret_seed\n    label: Secret seed\n    help: The keys that encrypt stored provider credentials are derived from it. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: jwt_secret\n    label: JWT secret\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: jwt_refresh_secret\n    label: JWT refresh secret\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: meili_master_key\n    label: Search key\n    help: Meilisearch master key. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\ndatabases:\n  - name: db\n    engine: mongodb\n    version: \"7.0\"\n    placement: auto\nvolumes:\n  - name: uploads\n  - name: images\n  - name: logs\n  - name: search\nstack:\n  description: LibreChat with MongoDB and Meilisearch for conversation search.\napplications:\n  - name: librechat\n    primary: true\n    image: ghcr.io/librechat-ai/librechat\n    tag: \"v0.8.9\"\n    # LibreChat needs hex keys of fixed length, which a generated alphanumeric input can't be, so derive them.\n    command:\n      - sh\n      - -c\n      - |\n        CREDS_KEY=$(printf '%s:key' \"$SECRET_SEED\" | sha256sum | cut -d' ' -f1)\n        CREDS_IV=$(printf '%s:iv' \"$SECRET_SEED\" | sha256sum | cut -c1-32)\n        export CREDS_KEY CREDS_IV\n        unset SECRET_SEED\n        exec npm run backend\n    ports:\n      - container: 3080\n        scheme: http\n    env:\n      HOST: 0.0.0.0\n      PORT: \"3080\"\n      TRUST_PROXY: \"1\"\n      DOMAIN_CLIENT: \"{{ .inputs.public_url }}\"\n      DOMAIN_SERVER: \"{{ .inputs.public_url }}\"\n      MONGO_URI: \"{{ .databases.db.uri }}\"\n      SEARCH: \"true\"\n      MEILI_HOST: \"http://{{ .applications.meilisearch.alias }}:7700\"\n      MEILI_MASTER_KEY: \"{{ .inputs.meili_master_key }}\"\n      MEILI_NO_ANALYTICS: \"true\"\n      SECRET_SEED: \"{{ .inputs.secret_seed }}\"\n      JWT_SECRET: \"{{ .inputs.jwt_secret }}\"\n      JWT_REFRESH_SECRET: \"{{ .inputs.jwt_refresh_secret }}\"\n      ALLOW_REGISTRATION: \"{{ .inputs.allow_registration }}\"\n      ALLOW_EMAIL_LOGIN: \"true\"\n      ALLOW_SOCIAL_LOGIN: \"false\"\n      NO_INDEX: \"true\"\n      OPENAI_API_KEY: '{{ default \"user_provided\" .inputs.openai_api_key }}'\n      ANTHROPIC_API_KEY: '{{ default \"user_provided\" .inputs.anthropic_api_key }}'\n    secretEnv:\n      - MONGO_URI\n      - MEILI_MASTER_KEY\n      - SECRET_SEED\n      - JWT_SECRET\n      - JWT_REFRESH_SECRET\n      - OPENAI_API_KEY\n      - ANTHROPIC_API_KEY\n    mounts:\n      - volume: uploads\n        path: /app/uploads\n      - volume: images\n        path: /app/client/public/images\n      - volume: logs\n        path: /app/logs\n    resources:\n      memory: 1Gi\n    healthcheck:\n      # The image has no curl, wget or bash.\n      type: command\n      command: 'node -e \"fetch(''http://127.0.0.1:3080/health'').then(r =\u003e process.exit(r.ok ? 0 : 1), () =\u003e process.exit(1))\"'\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 90\n  - name: meilisearch\n    image: getmeili/meilisearch\n    # Pinned to upstream compose: Meilisearch rejects an index built by another version, so bumping is a migration.\n    tag: \"v1.35.1\"\n    env:\n      MEILI_MASTER_KEY: \"{{ .inputs.meili_master_key }}\"\n      MEILI_NO_ANALYTICS: \"true\"\n      MEILI_ENV: production\n    secretEnv:\n      - MEILI_MASTER_KEY\n    mounts:\n      - volume: search\n        path: /meili_data\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /health\n      port: 7700\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 20\nroutes:\n  - app: librechat\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "librechat": "sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b",
+              "meilisearch": "sha256:8b57fc3c7f46535ddef3828df1538465ac19d892eb57c9a10da6df0880bd5856"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "libsql",
       "slug": "libsql",
       "source": "official",
@@ -625,6 +810,42 @@
           "version": "1.0.0",
           "digest": "sha256:9eb8c92b17624bef0a9dbc8ec448c57a0baba118d39fd9824e60913eb917d9a2",
           "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: linkwarden\n  displayName: Linkwarden\n  version: 1.0.0\n  description: Collaborative bookmark manager that archives a full copy of every page you save — screenshot, PDF and readable text — so a link outlives the site behind it.\n  category: Productivity\n  icon: https://github.com/linkwarden.png\n  homepage: https://linkwarden.app\n  tags: [bookmarks, archive, read-later, self-hosted, collections]\ninputs:\n  - key: app_url\n    label: Public URL\n    help: The address people actually visit, with no trailing slash and no path. Sign-in callbacks are built from it, so a wrong value breaks login rather than degrading it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://links.example.com\n  - key: nextauth_secret\n    label: Auth secret\n    help: Signs session cookies. Leave blank to auto-generate; changing it later signs everyone out.\n    type: password\n    generate: true\n    length: 64\n    required: true\n  - key: meili_master_key\n    label: Search master key\n    help: Authenticates Linkwarden to its own search index. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: disable_registration\n    label: Close public sign-up\n    help: On, only an admin can create accounts. Turn it on after registering yourself — a bookmark manager on the open internet with sign-up left open collects other people's accounts.\n    type: bool\n    default: \"false\"\n  - key: email_enabled\n    label: Enable email\n    help: Turn on only once the two fields below are filled in. Without mail, password reset and collection invitations do not work; the first account is still created by signing up.\n    type: bool\n    default: \"false\"\n  - key: email_from\n    label: Sender address\n    help: The From address on invitations and password resets.\n    type: string\n    placeholder: links@example.com\n  - key: email_server\n    label: SMTP URL\n    help: One connection string, e.g. smtp://user:password@smtp.example.com:587. Credentials are embedded, so it is stored as a secret.\n    type: password\n    placeholder: smtp://user:password@smtp.example.com:587\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"16-alpine\"\n    placement: auto\nvolumes:\n  # Archived pages grow faster than the database and cannot be rebuilt.\n  - name: data\n  - name: meili\napplications:\n  - name: linkwarden\n    primary: true\n    image: ghcr.io/linkwarden/linkwarden\n    tag: \"v2.16.3\"\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      # NextAuth needs its own callback prefix, not the site root.\n      NEXTAUTH_URL: \"{{ .inputs.app_url }}/api/v1/auth\"\n      NEXTAUTH_SECRET: \"{{ .inputs.nextauth_secret }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n\n      MEILI_HOST: \"http://{{ .applications.meilisearch.alias }}:7700\"\n      MEILI_MASTER_KEY: \"{{ .inputs.meili_master_key }}\"\n\n      NEXT_PUBLIC_DISABLE_REGISTRATION: \"{{ .inputs.disable_registration }}\"\n      NEXT_PUBLIC_EMAIL_PROVIDER: \"{{ .inputs.email_enabled }}\"\n      EMAIL_FROM: \"{{ .inputs.email_from }}\"\n      EMAIL_SERVER: \"{{ .inputs.email_server }}\"\n    secretEnv:\n      - NEXTAUTH_SECRET\n      - DATABASE_URL\n      - MEILI_MASTER_KEY\n      - EMAIL_SERVER\n    mounts:\n      - volume: data\n        path: /data/data\n    # Long start period: Prisma runs every pending migration before serving.\n    healthcheck:\n      type: http\n      path: /\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 120\n  - name: meilisearch\n    image: getmeili/meilisearch\n    # Pinned to upstream compose: Meilisearch rejects an index built by another version, so bumping is a migration.\n    tag: \"v1.13.3\"\n    env:\n      MEILI_MASTER_KEY: \"{{ .inputs.meili_master_key }}\"\n      MEILI_ENV: production\n      MEILI_NO_ANALYTICS: \"true\"\n    secretEnv:\n      - MEILI_MASTER_KEY\n    mounts:\n      - volume: meili\n        path: /meili_data\n    healthcheck:\n      type: http\n      path: /health\n      port: 7700\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 20\n"
+        }
+      ]
+    },
+    {
+      "name": "listmonk",
+      "slug": "listmonk",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5a0b241a1a6fa938b91a7c55635adea23c85bc98fa23bf7194a855c2e1219be7",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: listmonk\n  displayName: listmonk\n  version: 1.0.0\n  description: High-performance newsletter and mailing list manager with campaigns, templates and analytics.\n  category: Email\n  icon: https://github.com/knadh/listmonk/raw/master/static/public/static/favicon.png\n  homepage: https://listmonk.app\n  tags: [newsletter, mailing-list, email, campaigns, marketing]\ninputs:\n  - key: admin_user\n    label: Admin username\n    help: The Super Admin account created on first start.\n    type: string\n    required: true\n    default: admin\n    pattern: \"^[a-zA-Z0-9_.-]{3,}$\"\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start; change it later in the app.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: timezone\n    label: Timezone\n    help: IANA name, used for scheduled campaigns.\n    type: string\n    default: Etc/UTC\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: uploads\napplications:\n  - name: listmonk\n    primary: true\n    image: listmonk/listmonk\n    tag: \"v6.2.0\"\n    # --idempotent installs only on an empty database; --upgrade runs migrations after an image change.\n    command: [\"sh\", \"-c\", \"./listmonk --install --idempotent --yes --config '' \u0026\u0026 ./listmonk --upgrade --yes --config '' \u0026\u0026 exec ./listmonk --config ''\"]\n    ports:\n      - container: 9000\n        scheme: http\n    env:\n      LISTMONK_app__address: 0.0.0.0:9000\n      LISTMONK_db__host: \"{{ .databases.db.host }}\"\n      LISTMONK_db__port: \"{{ .databases.db.port }}\"\n      LISTMONK_db__user: \"{{ .databases.db.user }}\"\n      LISTMONK_db__password: \"{{ .databases.db.password }}\"\n      LISTMONK_db__database: \"{{ .databases.db.name }}\"\n      LISTMONK_db__ssl_mode: disable\n      LISTMONK_db__max_open: \"25\"\n      LISTMONK_db__max_idle: \"25\"\n      LISTMONK_db__max_lifetime: 300s\n      LISTMONK_ADMIN_USER: \"{{ .inputs.admin_user }}\"\n      LISTMONK_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n      TZ: \"{{ .inputs.timezone }}\"\n    secretEnv:\n      - LISTMONK_db__password\n      - LISTMONK_ADMIN_PASSWORD\n    mounts:\n      - volume: uploads\n        path: /listmonk/uploads\n    healthcheck:\n      type: http\n      path: /health\n      port: 9000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 30\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "listmonk": "sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "litellm",
+      "slug": "litellm",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:6a8082c6eb1e1b263349d74ac1ca232ffa665766399b1e8afa1f071e67ad735b",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: litellm\n  displayName: LiteLLM\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: LLM gateway with an OpenAI-compatible API in front of 100+ providers, with virtual keys, budgets, rate limits, fallbacks and spend tracking.\n  category: AI\n  icon: https://github.com/BerriAI.png\n  homepage: https://www.litellm.ai\n  tags: [ai, llm, gateway, proxy, openai-compatible]\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address clients and the admin UI use.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://llm.example.com\n  - key: master_key\n    label: Master key\n    help: The admin key, sent as \"sk-\u003cthis value\u003e\". Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 40\n    required: true\n  - key: salt_key\n    label: Salt key\n    help: Encrypts provider API keys stored in the database. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 40\n    required: true\n  - key: ui_username\n    label: Admin UI username\n    type: string\n    required: true\n    default: admin\n  - key: ui_password\n    label: Admin UI password\n    help: Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 24\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: litellm\n    primary: true\n    image: ghcr.io/berriai/litellm\n    tag: \"v1.114.2\"\n    ports:\n      - container: 4000\n        scheme: http\n    env:\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      LITELLM_MASTER_KEY: \"sk-{{ .inputs.master_key }}\"\n      LITELLM_SALT_KEY: \"{{ .inputs.salt_key }}\"\n      UI_USERNAME: \"{{ .inputs.ui_username }}\"\n      UI_PASSWORD: \"{{ .inputs.ui_password }}\"\n      PROXY_BASE_URL: \"{{ .inputs.public_url }}\"\n      STORE_MODEL_IN_DB: \"True\"\n    secretEnv:\n      - DATABASE_URL\n      - LITELLM_MASTER_KEY\n      - LITELLM_SALT_KEY\n      - UI_PASSWORD\n    resources:\n      memory: 1Gi\n    healthcheck:\n      # The image has no curl, wget or bash.\n      type: command\n      command: python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=4)\"\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 90\nroutes:\n  - app: litellm\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "litellm": "sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3"
+            }
+          }
         }
       ]
     },
@@ -883,6 +1104,24 @@
       ]
     },
     {
+      "name": "nats",
+      "slug": "nats",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4a6dec9ee88e7ac3fe19a26d99edef052957875e66245fedd1c8b308c7daa854",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: nats\n  displayName: NATS\n  version: 1.0.0\n  description: Lightweight, high-performance messaging with pub/sub, request/reply and JetStream persistent streams, key-value and object stores.\n  category: Database\n  icon: https://cdn.simpleicons.org/natsdotio\n  homepage: https://nats.io\n  tags: [messaging, pubsub, queue, streaming, jetstream, key-value]\ninputs:\n  - key: token\n    label: Client token\n    help: Clients authenticate with it. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: max_file_store\n    label: JetStream disk limit\n    help: Maximum disk space for persistent streams, e.g. 1G or 10G.\n    type: string\n    default: 5G\n    pattern: \"^[0-9]+[KMGT]?$\"\nvolumes:\n  - name: data\nconfigs:\n  - name: nats\n    files:\n      nats-server.conf: |\n        port: 4222\n        http_port: 8222\n        server_name: \"nats\"\n        authorization {\n          # NATS resolves $NATS_TOKEN from the environment, so the secret stays out of the file.\n          token: $NATS_TOKEN\n        }\n        jetstream {\n          store_dir: \"/data\"\n          max_file_store: {{ .inputs.max_file_store }}\n        }\napplications:\n  - name: nats\n    primary: true\n    image: nats\n    tag: \"2.15.4-alpine\"\n    env:\n      NATS_TOKEN: \"{{ .inputs.token }}\"\n    secretEnv:\n      - NATS_TOKEN\n    ports:\n      - container: 4222\n      - container: 8222\n        scheme: http\n    mounts:\n      - volume: data\n        path: /data\n      - config: nats\n        key: nats-server.conf\n        path: /etc/nats/nats-server.conf\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /healthz\n      port: 8222\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "nats": "sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "navidrome",
       "slug": "navidrome",
       "source": "official",
@@ -995,6 +1234,24 @@
       ]
     },
     {
+      "name": "ollama",
+      "slug": "ollama",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:358955511947383d3a1fb7aea589c02a40078a31c985b33e986d03d8b6adcb68",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: ollama\n  displayName: Ollama\n  version: 1.0.0\n  description: Run open large language models such as Llama, Qwen, Gemma and Mistral on your own server, behind an OpenAI-compatible API.\n  category: AI\n  icon: https://cdn.simpleicons.org/ollama\n  homepage: https://ollama.com\n  tags: [ai, llm, inference, openai-compatible, models]\ninputs:\n  - key: keep_alive\n    label: Keep models loaded\n    help: How long a model stays in memory after its last request, e.g. 5m, 1h, or -1 for always.\n    type: string\n    default: 5m\nvolumes:\n  - name: models\napplications:\n  - name: ollama\n    primary: true\n    image: ollama/ollama\n    tag: \"0.40.25\"\n    ports:\n      - container: 11434\n        scheme: http\n    env:\n      OLLAMA_HOST: 0.0.0.0:11434\n      OLLAMA_KEEP_ALIVE: \"{{ .inputs.keep_alive }}\"\n    mounts:\n      - volume: models\n        path: /root/.ollama\n    healthcheck:\n      type: http\n      path: /\n      port: 11434\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "ollama": "sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "open-webui",
       "slug": "open-webui",
       "source": "official",
@@ -1033,6 +1290,24 @@
               "dashboard": "sha256:2dd8b87b7e8ae1e09af3f87b7dfb55bb901bee111738907530e242a0f766c5c9",
               "migrate": "sha256:46e94720bcec2664ec425f355f80964a3e0334b4b865968527c44b6a66192464",
               "status-page": "sha256:3a6f7faebf792b014eab83cc5bbc3a0f1ae5c726c0eb52d0a08d9b77a4491c48"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "outline",
+      "slug": "outline",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:500bafdc2329bc9d5d0679d6c04c0356f4b8a756f536f29e3788640ea1d1953d",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: outline\n  displayName: Outline\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Fast, collaborative knowledge base for teams, with real-time editing, collections and search. Signs in through your OpenID Connect provider.\n  category: Productivity\n  icon: https://cdn.simpleicons.org/outline\n  homepage: https://www.getoutline.com\n  tags: [wiki, knowledge-base, documentation, collaboration, notes]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Outline is served on. Sign-in callbacks and links are built from it, so it must be the address people actually visit.\n    type: string\n    required: true\n    pattern: \"^https://\"\n    placeholder: https://wiki.example.com\n  - key: secret_seed\n    label: Secret seed\n    help: Outline's encryption and utility keys are derived from it. Leave blank to auto-generate; never change it once set, or stored credentials can't be decrypted.\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: oidc_issuer_url\n    label: OIDC issuer URL\n    help: Outline needs an identity provider for the first sign-in. Endpoints are discovered from this issuer. Keycloak, authentik and lldap with an OIDC front all work.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://auth.example.com/realms/main\n  - key: oidc_client_id\n    label: OIDC client ID\n    type: string\n    required: true\n  - key: oidc_client_secret\n    label: OIDC client secret\n    type: password\n    required: true\n  - key: oidc_display_name\n    label: Sign-in button label\n    type: string\n    default: SSO\n  - key: smtp_host\n    label: SMTP host\n    help: Optional. Enables e-mail sign-in links for existing members, invitations and notifications.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from_email\n    label: Sender address\n    type: string\n    default: outline@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\nvolumes:\n  - name: data\napplications:\n  - name: outline\n    primary: true\n    image: outlinewiki/outline\n    tag: \"1.14.0\"\n    # Outline needs 64 hex characters, which a generated alphanumeric input can't be, so derive them.\n    command:\n      - sh\n      - -c\n      - |\n        SECRET_KEY=$(printf '%s:secret' \"$SECRET_SEED\" | sha256sum | cut -d' ' -f1)\n        UTILS_SECRET=$(printf '%s:utils' \"$SECRET_SEED\" | sha256sum | cut -d' ' -f1)\n        export SECRET_KEY UTILS_SECRET\n        unset SECRET_SEED\n        exec node build/server/index.js\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      NODE_ENV: production\n      URL: \"{{ .inputs.url }}\"\n      PORT: \"3000\"\n      SECRET_SEED: \"{{ .inputs.secret_seed }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      PGSSLMODE: disable\n      REDIS_URL: \"{{ .databases.redis.uri }}\"\n      # The gateway terminates TLS; redirecting here would also break the in-container health probe.\n      FORCE_HTTPS: \"false\"\n      FILE_STORAGE: local\n      FILE_STORAGE_LOCAL_ROOT_DIR: /var/lib/outline/data\n      OIDC_ISSUER_URL: \"{{ .inputs.oidc_issuer_url }}\"\n      OIDC_CLIENT_ID: \"{{ .inputs.oidc_client_id }}\"\n      OIDC_CLIENT_SECRET: \"{{ .inputs.oidc_client_secret }}\"\n      OIDC_DISPLAY_NAME: \"{{ .inputs.oidc_display_name }}\"\n      OIDC_SCOPES: openid profile email\n      SMTP_HOST: \"{{ .inputs.smtp_host }}\"\n      SMTP_PORT: \"{{ .inputs.smtp_port }}\"\n      SMTP_USERNAME: \"{{ .inputs.smtp_username }}\"\n      SMTP_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      SMTP_FROM_EMAIL: \"{{ .inputs.smtp_from_email }}\"\n    secretEnv:\n      - SECRET_SEED\n      - DATABASE_URL\n      - REDIS_URL\n      - OIDC_CLIENT_SECRET\n      - SMTP_PASSWORD\n    mounts:\n      - volume: data\n        path: /var/lib/outline/data\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /_health\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 90\nroutes:\n  - app: outline\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "outline": "sha256:06daad77bc6b9d157a47c4f0740bb603247d5026b9fe61811db31b0f8d404235"
             }
           }
         }
@@ -1098,6 +1373,25 @@
             "released": "2026-06-27",
             "images": {
               "phpmyadmin": "sha256:f54a37b908b26caa7032c4eb0c7f3495fdd90208a06eed9c4b2c8e691dd1662c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "plausible",
+      "slug": "plausible",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:f042121c8a62db4f3fb25e8e022d52e98897068064f85061a2d54a5c01eada19",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: plausible\n  displayName: Plausible Analytics\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Lightweight, cookie-free web analytics. Plausible Community Edition on PostgreSQL and ClickHouse.\n  category: Analytics\n  icon: https://cdn.simpleicons.org/plausibleanalytics\n  homepage: https://plausible.io\n  tags: [analytics, privacy, web-analytics, gdpr]\ninputs:\n  - key: base_url\n    label: Public URL\n    help: The address Plausible is served on. Tracking snippets and e-mail links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://plausible.example.com\n  - key: secret_key_base\n    label: Secret key base\n    help: Signs sessions and encrypts settings. Leave blank to auto-generate; changing it later signs everyone out.\n    type: password\n    generate: true\n    length: 64\n    required: true\n  - key: disable_registration\n    label: Registration\n    help: Who can create an account after the first one. The first account can always register.\n    type: select\n    options: [invite_only, \"true\", \"false\"]\n    default: invite_only\n  - key: mailer_email\n    label: Sender address\n    help: The From address on password resets, invitations and reports.\n    type: string\n    default: plausible@example.com\n  - key: smtp_host\n    label: SMTP host\n    help: Leave blank to run without mail. Password resets and e-mail reports need a working sender.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_ssl\n    label: Implicit TLS\n    help: On for port 465, which is TLS from the first byte. Off for 587, which upgrades with STARTTLS.\n    type: bool\n    default: \"false\"\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: data\n  - name: events\nconfigs:\n  - name: clickhouse\n    files:\n      logs.xml: |\n        \u003cclickhouse\u003e\n            \u003clogger\u003e\n                \u003clevel\u003ewarning\u003c/level\u003e\n                \u003cconsole\u003etrue\u003c/console\u003e\n            \u003c/logger\u003e\n            \u003cquery_log replace=\"1\"\u003e\n                \u003cdatabase\u003esystem\u003c/database\u003e\n                \u003ctable\u003equery_log\u003c/table\u003e\n                \u003cflush_interval_milliseconds\u003e7500\u003c/flush_interval_milliseconds\u003e\n                \u003cengine\u003e\n                    ENGINE = MergeTree\n                    PARTITION BY event_date\n                    ORDER BY (event_time)\n                    TTL event_date + interval 30 day\n                    SETTINGS ttl_only_drop_parts=1\n                \u003c/engine\u003e\n            \u003c/query_log\u003e\n            \u003cmetric_log remove=\"remove\" /\u003e\n            \u003casynchronous_metric_log remove=\"remove\" /\u003e\n            \u003cquery_thread_log remove=\"remove\" /\u003e\n            \u003ctext_log remove=\"remove\" /\u003e\n            \u003ctrace_log remove=\"remove\" /\u003e\n            \u003csession_log remove=\"remove\" /\u003e\n            \u003cpart_log remove=\"remove\" /\u003e\n        \u003c/clickhouse\u003e\n      ipv4-only.xml: |\n        \u003cclickhouse\u003e\n            \u003clisten_host\u003e0.0.0.0\u003c/listen_host\u003e\n        \u003c/clickhouse\u003e\n      low-resources.xml: |\n        \u003cclickhouse\u003e\n            \u003cmark_cache_size\u003e524288000\u003c/mark_cache_size\u003e\n        \u003c/clickhouse\u003e\n      default-profile-low-resources-overrides.xml: |\n        \u003cclickhouse\u003e\n            \u003cprofiles\u003e\n                \u003cdefault\u003e\n                    \u003cmax_threads\u003e1\u003c/max_threads\u003e\n                    \u003cmax_block_size\u003e8192\u003c/max_block_size\u003e\n                    \u003cmax_download_threads\u003e1\u003c/max_download_threads\u003e\n                    \u003cinput_format_parallel_parsing\u003e0\u003c/input_format_parallel_parsing\u003e\n                    \u003coutput_format_parallel_formatting\u003e0\u003c/output_format_parallel_formatting\u003e\n                \u003c/default\u003e\n            \u003c/profiles\u003e\n        \u003c/clickhouse\u003e\nstack:\n  description: Plausible Analytics with PostgreSQL for accounts and ClickHouse for events.\napplications:\n  - name: plausible\n    primary: true\n    image: ghcr.io/plausible/community-edition\n    tag: \"v3.2.2\"\n    # Apps start together and createdb exits if ClickHouse isn't up yet, so wait for it first.\n    command:\n      - sh\n      - -c\n      - |\n        until wget -q -O /dev/null \"${CLICKHOUSE_DATABASE_URL%/*}/ping\"; do\n          echo \"waiting for ClickHouse\"\n          sleep 3\n        done\n        /entrypoint.sh db createdb \u0026\u0026 /entrypoint.sh db migrate \u0026\u0026 exec /entrypoint.sh run\n    ports:\n      - container: 8000\n        scheme: http\n    env:\n      BASE_URL: \"{{ .inputs.base_url }}\"\n      SECRET_KEY_BASE: \"{{ .inputs.secret_key_base }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      CLICKHOUSE_DATABASE_URL: \"http://{{ .applications.clickhouse.alias }}:8123/plausible_events_db\"\n      DISABLE_REGISTRATION: \"{{ .inputs.disable_registration }}\"\n      HTTP_PORT: \"8000\"\n      TMPDIR: /var/lib/plausible/tmp\n      MAILER_ADAPTER: Bamboo.Mua\n      MAILER_EMAIL: \"{{ .inputs.mailer_email }}\"\n      SMTP_HOST_ADDR: '{{ default \"localhost\" .inputs.smtp_host }}'\n      SMTP_HOST_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      SMTP_USER_NAME: \"{{ .inputs.smtp_username }}\"\n      SMTP_USER_PWD: \"{{ .inputs.smtp_password }}\"\n      SMTP_HOST_SSL_ENABLED: \"{{ .inputs.smtp_ssl }}\"\n    secretEnv:\n      - SECRET_KEY_BASE\n      - DATABASE_URL\n      - SMTP_USER_PWD\n    mounts:\n      - volume: data\n        path: /var/lib/plausible\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /api/health\n      port: 8000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 120\n  - name: clickhouse\n    image: clickhouse/clickhouse-server\n    tag: \"24.12-alpine\"\n    env:\n      CLICKHOUSE_SKIP_USER_SETUP: \"1\"\n    mounts:\n      - volume: events\n        path: /var/lib/clickhouse\n      - config: clickhouse\n        key: logs.xml\n        path: /etc/clickhouse-server/config.d/logs.xml\n      - config: clickhouse\n        key: ipv4-only.xml\n        path: /etc/clickhouse-server/config.d/ipv4-only.xml\n      - config: clickhouse\n        key: low-resources.xml\n        path: /etc/clickhouse-server/config.d/low-resources.xml\n      - config: clickhouse\n        key: default-profile-low-resources-overrides.xml\n        path: /etc/clickhouse-server/users.d/default-profile-low-resources-overrides.xml\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /ping\n      port: 8123\n      intervalSeconds: 15\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\nroutes:\n  - app: plausible\n    host: \"{{ .inputs.base_url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "clickhouse": "sha256:cd450891db46cc6ffe313ca2b0fb7dbfb897a6873ca74a724cbe050a2cf62621",
+              "plausible": "sha256:f92a0d7f608187ae6163fb9a033281d0a0c1d4fcb895205676432eff82c9aec4"
             }
           }
         }
@@ -1278,6 +1572,24 @@
       ]
     },
     {
+      "name": "searxng",
+      "slug": "searxng",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:e5b5a3983a41acc27753c1ac97b1b72557b176f0db08d5f2eb36c83069120fea",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: searxng\n  displayName: SearXNG\n  version: 1.0.0\n  description: Privacy-respecting metasearch engine that aggregates results from 200+ search services without tracking or profiling users.\n  category: Productivity\n  icon: https://cdn.simpleicons.org/searxng\n  homepage: https://docs.searxng.org\n  tags: [search, privacy, metasearch, ai-tools]\ninputs:\n  - key: base_url\n    label: Public URL\n    help: Optional. The address SearXNG is served on, used for links and the OpenSearch description.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://search.example.com\n  - key: instance_name\n    label: Instance name\n    type: string\n    default: SearXNG\n  - key: contact_url\n    label: Contact URL\n    help: Optional, e.g. mailto:admin@example.com. Wikidata and OpenStreetMap results are only enabled when it is set, per their usage policies.\n    type: string\n    placeholder: mailto:admin@example.com\n  - key: secret\n    label: Secret key\n    help: Signs cookies and image proxy URLs. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\nvolumes:\n  - name: cache\nconfigs:\n  - name: settings\n    files:\n      settings.yml: |\n        use_default_settings: true\n        general:\n          instance_name: \"{{ .inputs.instance_name }}\"\n        search:\n          formats:\n            - html\n            - json\n        server:\n          limiter: false\n          image_proxy: true\n        ui:\n          static_use_hash: true\napplications:\n  - name: searxng\n    primary: true\n    image: searxng/searxng\n    tag: \"2026.12.20-7338ddb46\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      SEARXNG_SECRET: \"{{ .inputs.secret }}\"\n      SEARXNG_BASE_URL: \"{{ .inputs.base_url }}\"\n      SEARXNG_CONTACT_URL: \"{{ .inputs.contact_url }}\"\n    secretEnv:\n      - SEARXNG_SECRET\n    mounts:\n      - volume: cache\n        path: /var/cache/searxng\n      - config: settings\n        key: settings.yml\n        path: /etc/searxng/settings.yml\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /healthz\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 20\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "searxng": "sha256:2b47da01dfc34514f5ccd2f1e20e0577393ab357647e1aeeef3154b8b34275e7"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "stirling-pdf",
       "slug": "stirling-pdf",
       "source": "official",
@@ -1316,6 +1628,24 @@
       ]
     },
     {
+      "name": "typesense",
+      "slug": "typesense",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:977e39777f7a27c8cd02ad330a169499f0cc2130c8ae7d00d7bd2378ac9f7d6a",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: typesense\n  displayName: Typesense\n  version: 1.0.0\n  description: Fast, typo-tolerant search engine with faceting, geo search, vector and semantic search, behind a simple REST API.\n  category: Database\n  icon: https://github.com/typesense.png\n  homepage: https://typesense.org\n  tags: [search, full-text-search, vector-search, database]\ninputs:\n  - key: api_key\n    label: Admin API key\n    help: Full access to every collection. Leave blank to auto-generate. Create scoped search-only keys from it through the API.\n    type: password\n    generate: true\n    length: 40\n    required: true\nvolumes:\n  - name: data\napplications:\n  - name: typesense\n    primary: true\n    image: typesense/typesense\n    tag: \"30.2\"\n    ports:\n      - container: 8108\n        scheme: http\n    env:\n      TYPESENSE_API_KEY: \"{{ .inputs.api_key }}\"\n      TYPESENSE_DATA_DIR: /data\n      TYPESENSE_ENABLE_CORS: \"true\"\n    secretEnv:\n      - TYPESENSE_API_KEY\n    mounts:\n      - volume: data\n        path: /data\n    healthcheck:\n      type: http\n      path: /health\n      port: 8108\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 20\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "typesense": "sha256:610f2d34b1f93d00762869da2c67736775e5798d19a2c8b91b014b8a0cc1e110"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "umami",
       "slug": "umami",
       "source": "official",
@@ -1336,6 +1666,24 @@
           "version": "1.0.0",
           "digest": "sha256:9eed29c07d57a874fef365ae29892824e7497d05c6a74c5f19f8fcedfed2ec43",
           "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: umami\n  displayName: Umami\n  version: 1.0.0\n  description: Privacy-focused web analytics backed by PostgreSQL.\n  category: Analytics\n  icon: https://cdn.simpleicons.org/umami\n  homepage: https://umami.is\n  tags: [analytics, privacy]\ninputs:\n  - key: app_secret\n    label: App secret\n    help: Secret used to sign tokens. Leave blank to auto-generate.\n    type: password\n    generate: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: umami\n    primary: true\n    image: ghcr.io/umami-software/umami\n    tag: postgresql-v2.15.1\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      DATABASE_TYPE: postgresql\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      APP_SECRET: \"{{ .inputs.app_secret }}\"\n    secretEnv:\n      - DATABASE_URL\n      - APP_SECRET\n"
+        }
+      ]
+    },
+    {
+      "name": "unleash",
+      "slug": "unleash",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:92c756a766ffe84e72dcdd7fccc82a0afe90026f1374281a59d5dc0888e9ef07",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: unleash\n  displayName: Unleash\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Feature flag management with gradual rollouts, targeting, A/B tests and kill switches, and SDKs for every major language.\n  category: Development\n  icon: https://github.com/Unleash.png\n  homepage: https://www.getunleash.io\n  tags: [feature-flags, feature-toggles, rollouts, experimentation]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Unleash is served on. E-mail and invite links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://flags.example.com\n  - key: admin_username\n    label: Admin username\n    help: The admin account created on first start.\n    type: string\n    required: true\n    default: admin\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start.\n    type: password\n    generate: true\n    length: 24\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: unleash\n    primary: true\n    image: unleashorg/unleash-server\n    tag: \"8.4.0\"\n    ports:\n      - container: 4242\n        scheme: http\n    env:\n      UNLEASH_URL: \"{{ .inputs.url }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      DATABASE_SSL: \"false\"\n      UNLEASH_DEFAULT_ADMIN_USERNAME: \"{{ .inputs.admin_username }}\"\n      UNLEASH_DEFAULT_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n      LOG_LEVEL: warn\n    secretEnv:\n      - DATABASE_URL\n      - UNLEASH_DEFAULT_ADMIN_PASSWORD\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /health\n      port: 4242\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\nroutes:\n  - app: unleash\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "unleash": "sha256:f618b247ef7d85ba7fc3ea93ae0dd34ef44bf6cb574c7e3e7e58c6c975781b5e"
+            }
+          }
         }
       ]
     },
@@ -1528,6 +1876,24 @@
       ]
     },
     {
+      "name": "it-tools",
+      "slug": "it-tools",
+      "source": "community",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:dca16b20b89f362606c7430caab104a7f6ea7169fadefd0b55d404358af73d23",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: it-tools\n  displayName: IT-Tools\n  version: 1.0.0\n  description: Collection of handy online tools for developers, such as encoders, converters, generators and formatters, all running in the browser.\n  category: Development\n  icon: https://github.com/CorentinTh/it-tools/raw/main/public/favicon-32x32.png\n  homepage: https://it-tools.tech\n  tags: [developer-tools, utilities, converters, encoders]\napplications:\n  - name: it-tools\n    primary: true\n    image: corentinth/it-tools\n    tag: \"2024.10.22-7ca5933\"\n    ports:\n      - container: 80\n        scheme: http\n    resources:\n      memory: 64Mi\n    healthcheck:\n      type: http\n      path: /\n      port: 80\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 5\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "it-tools": "sha256:8b8128748339583ca951af03dfe02a9a4d7363f61a216226fc28030731a5a61f"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "okapi-example",
       "slug": "okapi-example",
       "source": "community",
@@ -1540,6 +1906,24 @@
             "released": "2026-06-27",
             "images": {
               "okapi-example": "sha256:57dd4dbed46b18b7bb5315ff9d0e153bd71ac9ac22c57f6ed4562e65c0186d78"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pocketbase",
+      "slug": "pocketbase",
+      "source": "community",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:f398081e0c03cab9da5558c461203ba4f4c83e3a7b7601a06582d64d31ea5ce5",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: pocketbase\n  displayName: PocketBase\n  version: 1.0.0\n  description: Open-source backend in one file, with an embedded SQLite database, realtime subscriptions, auth, file storage and an admin dashboard.\n  category: Development\n  icon: https://cdn.simpleicons.org/pocketbase\n  homepage: https://pocketbase.io\n  tags: [backend, baas, sqlite, realtime, auth, api]\ninputs:\n  - key: admin_email\n    label: Superuser e-mail\n    help: The dashboard superuser, created or updated on every start.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: admin_password\n    label: Superuser password\n    help: Leave blank to auto-generate. Re-applied on every start, so change it here rather than in the dashboard.\n    type: password\n    generate: true\n    length: 24\n    required: true\nvolumes:\n  - name: data\n  - name: public\n  - name: hooks\napplications:\n  - name: pocketbase\n    primary: true\n    image: ghcr.io/muchobien/pocketbase\n    tag: \"0.43.3\"\n    ports:\n      - container: 8090\n        scheme: http\n    env:\n      PB_ADMIN_EMAIL: \"{{ .inputs.admin_email }}\"\n      PB_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n    secretEnv:\n      - PB_ADMIN_PASSWORD\n    mounts:\n      - volume: data\n        path: /pb_data\n      - volume: public\n        path: /pb_public\n      - volume: hooks\n        path: /pb_hooks\n    healthcheck:\n      type: http\n      path: /api/health\n      port: 8090\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "pocketbase": "sha256:d40091ad05225033f8004ae578298675c10ef657391617df5d2b1f96d84589dc"
             }
           }
         }

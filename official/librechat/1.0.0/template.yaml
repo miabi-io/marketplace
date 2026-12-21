@@ -1,0 +1,160 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: librechat
+  displayName: LibreChat
+  version: 1.0.0
+  minMiabi: "1.10.10" # routes
+  description: Multi-provider AI chat with agents, MCP tools, file chat, artifacts, presets and conversation search, for OpenAI, Anthropic, Google and local models.
+  category: AI
+  icon: https://github.com/LibreChat-AI.png
+  homepage: https://www.librechat.ai
+  tags: [ai, chat, llm, agents, mcp, chatgpt-alternative]
+inputs:
+  - key: public_url
+    label: Public URL
+    help: The address LibreChat is served on. Sign-in callbacks and share links are built from it.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://chat.example.com
+  - key: allow_registration
+    label: Open registration
+    help: Let anyone who reaches the page create an account. The first account becomes the admin either way.
+    type: bool
+    default: "true"
+  - key: openai_api_key
+    label: OpenAI API key
+    help: Optional. Leave blank to let each user enter their own key.
+    type: password
+  - key: anthropic_api_key
+    label: Anthropic API key
+    help: Optional. Leave blank to let each user enter their own key.
+    type: password
+  - key: secret_seed
+    label: Secret seed
+    help: The keys that encrypt stored provider credentials are derived from it. Leave blank to auto-generate; never change it once set.
+    type: password
+    generate: true
+    length: 48
+    required: true
+  - key: jwt_secret
+    label: JWT secret
+    type: password
+    generate: true
+    length: 48
+    required: true
+  - key: jwt_refresh_secret
+    label: JWT refresh secret
+    type: password
+    generate: true
+    length: 48
+    required: true
+  - key: meili_master_key
+    label: Search key
+    help: Meilisearch master key. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 32
+    required: true
+databases:
+  - name: db
+    engine: mongodb
+    version: "7.0"
+    placement: auto
+volumes:
+  - name: uploads
+  - name: images
+  - name: logs
+  - name: search
+stack:
+  description: LibreChat with MongoDB and Meilisearch for conversation search.
+applications:
+  - name: librechat
+    primary: true
+    image: ghcr.io/librechat-ai/librechat
+    tag: "v0.8.9"
+    # LibreChat needs hex keys of fixed length, which a generated alphanumeric input can't be, so derive them.
+    command:
+      - sh
+      - -c
+      - |
+        CREDS_KEY=$(printf '%s:key' "$SECRET_SEED" | sha256sum | cut -d' ' -f1)
+        CREDS_IV=$(printf '%s:iv' "$SECRET_SEED" | sha256sum | cut -c1-32)
+        export CREDS_KEY CREDS_IV
+        unset SECRET_SEED
+        exec npm run backend
+    ports:
+      - container: 3080
+        scheme: http
+    env:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      TRUST_PROXY: "1"
+      DOMAIN_CLIENT: "{{ .inputs.public_url }}"
+      DOMAIN_SERVER: "{{ .inputs.public_url }}"
+      MONGO_URI: "{{ .databases.db.uri }}"
+      SEARCH: "true"
+      MEILI_HOST: "http://{{ .applications.meilisearch.alias }}:7700"
+      MEILI_MASTER_KEY: "{{ .inputs.meili_master_key }}"
+      MEILI_NO_ANALYTICS: "true"
+      SECRET_SEED: "{{ .inputs.secret_seed }}"
+      JWT_SECRET: "{{ .inputs.jwt_secret }}"
+      JWT_REFRESH_SECRET: "{{ .inputs.jwt_refresh_secret }}"
+      ALLOW_REGISTRATION: "{{ .inputs.allow_registration }}"
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_SOCIAL_LOGIN: "false"
+      NO_INDEX: "true"
+      OPENAI_API_KEY: '{{ default "user_provided" .inputs.openai_api_key }}'
+      ANTHROPIC_API_KEY: '{{ default "user_provided" .inputs.anthropic_api_key }}'
+    secretEnv:
+      - MONGO_URI
+      - MEILI_MASTER_KEY
+      - SECRET_SEED
+      - JWT_SECRET
+      - JWT_REFRESH_SECRET
+      - OPENAI_API_KEY
+      - ANTHROPIC_API_KEY
+    mounts:
+      - volume: uploads
+        path: /app/uploads
+      - volume: images
+        path: /app/client/public/images
+      - volume: logs
+        path: /app/logs
+    resources:
+      memory: 1Gi
+    healthcheck:
+      # The image has no curl, wget or bash.
+      type: command
+      command: 'node -e "fetch(''http://127.0.0.1:3080/health'').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"'
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 90
+  - name: meilisearch
+    image: getmeili/meilisearch
+    # Pinned to upstream compose: Meilisearch rejects an index built by another version, so bumping is a migration.
+    tag: "v1.35.1"
+    env:
+      MEILI_MASTER_KEY: "{{ .inputs.meili_master_key }}"
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_ENV: production
+    secretEnv:
+      - MEILI_MASTER_KEY
+    mounts:
+      - volume: search
+        path: /meili_data
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /health
+      port: 7700
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20
+routes:
+  - app: librechat
+    host: "{{ .inputs.public_url }}"

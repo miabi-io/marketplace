@@ -1,0 +1,136 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: healthchecks
+  displayName: Healthchecks
+  version: 1.0.0
+  minMiabi: "1.10.10" # routes
+  description: Cron job and background task monitoring. Jobs ping a URL when they run; you are alerted when a ping is late or missing.
+  category: Monitoring
+  icon: https://github.com/healthchecks/healthchecks/raw/master/static/img/favicon.svg
+  homepage: https://healthchecks.io
+  tags: [monitoring, cron, alerting, heartbeat, dead-mans-switch]
+inputs:
+  - key: site_root
+    label: Public URL
+    help: The address Healthchecks is served on, without a trailing slash. Ping URLs and e-mail links are built from it.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://hc.example.com
+  - key: site_name
+    label: Site name
+    type: string
+    default: Healthchecks
+  - key: admin_email
+    label: Admin e-mail
+    help: A superuser created on first start, who can sign in with a password.
+    type: string
+    required: true
+    pattern: "^[^@\\s]+@[^@\\s]+$"
+    placeholder: admin@example.com
+  - key: admin_password
+    label: Admin password
+    help: Leave blank to auto-generate. Only used on first start.
+    type: password
+    generate: true
+    length: 24
+    required: true
+  - key: secret_key
+    label: Secret key
+    help: Signs sessions. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 50
+    required: true
+  - key: registration_open
+    label: Open registration
+    help: Let anyone with an e-mail address create an account. Sign-up needs a working SMTP sender.
+    type: bool
+    default: "false"
+  - key: from_email
+    label: Sender address
+    type: string
+    default: healthchecks@example.com
+  - key: smtp_host
+    label: SMTP host
+    help: Leave blank to run without mail. E-mail alerts, sign-up and sign-in links need a working sender.
+    type: string
+    placeholder: smtp.example.com
+  - key: smtp_port
+    label: SMTP port
+    type: number
+    default: "587"
+  - key: smtp_username
+    label: SMTP username
+    type: string
+  - key: smtp_password
+    label: SMTP password
+    type: password
+databases:
+  - name: db
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+applications:
+  - name: healthchecks
+    primary: true
+    image: healthchecks/healthchecks
+    tag: "v5.1"
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        ./manage.py migrate --no-input
+        if ! ./manage.py shell -c "import os, sys; from django.contrib.auth.models import User; sys.exit(0 if User.objects.filter(email=os.environ['ADMIN_EMAIL'].lower()).exists() else 1)"; then
+          ./manage.py createsuperuser --email "$ADMIN_EMAIL" --password "$ADMIN_PASSWORD"
+        fi
+        unset ADMIN_PASSWORD
+        exec ./run.sh
+    ports:
+      - container: 8000
+        scheme: http
+    env:
+      DEBUG: "False"
+      SECRET_KEY: "{{ .inputs.secret_key }}"
+      SITE_ROOT: "{{ .inputs.site_root }}"
+      SITE_NAME: "{{ .inputs.site_name }}"
+      # The in-container health probe sends Host: 127.0.0.1; the gateway already restricts hostnames.
+      ALLOWED_HOSTS: "*"
+      REGISTRATION_OPEN: '{{ if eq .inputs.registration_open "true" }}True{{ else }}False{{ end }}'
+      ADMIN_EMAIL: "{{ .inputs.admin_email }}"
+      ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+      DB: postgres
+      DB_HOST: "{{ .databases.db.host }}"
+      DB_PORT: "{{ .databases.db.port }}"
+      DB_NAME: "{{ .databases.db.name }}"
+      DB_USER: "{{ .databases.db.user }}"
+      DB_PASSWORD: "{{ .databases.db.password }}"
+      DB_SSLMODE: disable
+      DEFAULT_FROM_EMAIL: "{{ .inputs.from_email }}"
+      EMAIL_HOST: "{{ .inputs.smtp_host }}"
+      EMAIL_PORT: '{{ default "587" .inputs.smtp_port }}'
+      EMAIL_HOST_USER: "{{ .inputs.smtp_username }}"
+      EMAIL_HOST_PASSWORD: "{{ .inputs.smtp_password }}"
+      EMAIL_USE_TLS: '{{ if eq .inputs.smtp_port "465" }}False{{ else }}True{{ end }}'
+      EMAIL_USE_SSL: '{{ if eq .inputs.smtp_port "465" }}True{{ else }}False{{ end }}'
+      GUNICORN_WORKERS: "2"
+    secretEnv:
+      - SECRET_KEY
+      - ADMIN_PASSWORD
+      - DB_PASSWORD
+      - EMAIL_HOST_PASSWORD
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /api/v3/status/
+      port: 8000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 60
+routes:
+  - app: healthchecks
+    host: "{{ .inputs.site_root }}"
