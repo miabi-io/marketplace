@@ -45,7 +45,7 @@ const (
 )
 
 const (
-	adoptedMinStars     = 1000
+	adoptedMinStars     = 500
 	adoptedMinAge       = 365 * 24 * time.Hour
 	adoptedMaxIdle      = 365 * 24 * time.Hour
 	tierAuto            = "auto"

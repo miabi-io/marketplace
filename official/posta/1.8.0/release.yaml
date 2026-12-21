@@ -1,0 +1,14 @@
+released: "2026-12-21"
+notes: |
+  Posta 0.23.0: email attachments can be sent inline and referenced from the HTML by Content-ID.
+  Template versions carry a content hash, shown on each version, and activating a version checks it,
+  so a version edited in the meantime is not activated by mistake. Analytics breakdowns return empty
+  rows instead of null, and template sample data is kept when an update leaves it out. No
+  configuration changes; the database migrates on start.
+
+  Image updates:
+  - `server`: `jkaninda/posta` 0.22.0 → 0.23.0
+  - `worker`: `jkaninda/posta` 0.22.0 → 0.23.0
+images:
+  server: sha256:8d7e4d9cd230638cca4137631e9b307f277852c341210500751d4338dca52ce3
+  worker: sha256:8d7e4d9cd230638cca4137631e9b307f277852c341210500751d4338dca52ce3

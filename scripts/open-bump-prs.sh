@@ -36,6 +36,12 @@ for name in "${names[@]}"; do
 ${changes}
 
 Release notes are in \`$(jq -r '.[0].path' <<<"$out")/release.yaml\`; edit them before merging if the upgrade needs manual steps."
+  pruned=$(jq -r '.[0].pruned // [] | join(", ")' <<<"$out")
+  if [[ -n "$pruned" ]]; then
+    body+="
+
+Removes ${pruned}: a template keeps its newest 5 versions."
+  fi
   draft=()
   if [[ "$(jq -r '.[0].breaking' <<<"$out")" == "true" ]]; then
     draft=(--draft)
