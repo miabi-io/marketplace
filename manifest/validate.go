@@ -191,6 +191,13 @@ func (m *Manifest) validateApplications(volNames, cfgNames map[string]bool) erro
 		default:
 			return fmt.Errorf("application %q: restartPolicy must be no, always, unless-stopped or on-failure", a.Name)
 		}
+		switch a.Strategy {
+		case "", "recreate", "rolling":
+		case "canary":
+			return fmt.Errorf("application %q: strategy canary is set per install in the console, not in a template", a.Name)
+		default:
+			return fmt.Errorf("application %q: strategy must be recreate or rolling", a.Name)
+		}
 		for _, p := range a.Ports {
 			if p.Container <= 0 || p.Container > 65535 {
 				return fmt.Errorf("application %q: invalid container port %d", a.Name, p.Container)

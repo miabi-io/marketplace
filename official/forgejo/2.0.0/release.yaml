@@ -1,0 +1,23 @@
+released: "2026-12-21"
+notes: |
+  Deploys now stop the running container before starting the new one, so two copies never share
+  the data volume; upgrading switches existing installs too, unless their strategy was changed in
+  the console. Requires Miabi 1.10.37 or later.
+
+  Forgejo 17, the current stable line (the template followed the 15 LTS line until now); the
+  database migrates on start. Back up the data volume and database before upgrading.
+
+  Upstream changes that may need attention:
+  - The Docker image no longer trusts every proxy by default (`REVERSE_PROXY_TRUSTED_PROXIES`). Only
+    reverse-proxy authentication is affected; set it on the app if you use it.
+  - Config durations are parsed strictly, so a malformed duration in custom settings now stops
+    startup.
+  - In rendered markdown, links starting with `/` resolve from the repository root.
+  - Migrations and mirrors apply `[migrations]` allow/block lists more strictly and no longer follow
+    HTTP redirects.
+
+  Image updates:
+  - `forgejo`: `codeberg.org/forgejo/forgejo` 15 → 17
+breaking: true
+images:
+  forgejo: sha256:e48e91547a2d7dcfc32e667d27a5b168e3e38d08e8d242dcfdc3d945d725ea66

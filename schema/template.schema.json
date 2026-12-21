@@ -148,6 +148,10 @@
             "enum": ["no", "always", "unless-stopped", "on-failure"],
             "description": "Container restart policy (default unless-stopped). on-failure lets a one-shot app such as a migration runner exit cleanly and stay stopped. Requires minMiabi 1.10.10."
           },
+          "strategy": {
+            "enum": ["recreate", "rolling"],
+            "description": "How a new release replaces the running one (default rolling). recreate stops the old container first, for apps that cannot share their data with a second copy. Requires minMiabi 1.10.37."
+          },
           "ports": {
             "type": "array",
             "items": {

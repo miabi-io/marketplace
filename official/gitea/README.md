@@ -5,7 +5,7 @@ wikis, a package registry and Actions CI, in a single fast binary.
 
 ## What gets created
 
-- One application (`gitea`, image `gitea/gitea:1.27`) on port 3000
+- One application (`gitea`, image `gitea/gitea:28.5`) on port 3000
 - A PostgreSQL 17 database (`db`), wired in through environment variables
 - One volume, `data` → `/data`, holding repositories, LFS objects, attachments
   and `app.ini`
@@ -30,5 +30,5 @@ environment. Otherwise clone URLs and emails point at the wrong address.
   over HTTPS, or publish the container's SSH port yourself after install.
 - **Actions runners are separate.** Run an `act_runner` elsewhere and register
   it against this instance.
-- **The tag `1.27` follows the 1.27.x line**, so a redeploy can pick up a newer
-  1.27 patch release.
+- **The tag `28.5` follows the 28.5.x line**, so a redeploy can pick up a newer
+  28.5 patch release.
