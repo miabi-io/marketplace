@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
   issues: write
-  pull-requests: write
+  pull-requests: read
 
 concurrency:
   group: template-update-${{ github.event.issue.number }}
@@ -23,16 +23,14 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.BUMP_TOKEN || github.token }}
       - uses: actions/setup-go@v7
         with:
           go-version: "1.27"
           cache-dependency-path: go.sum
 
-      - name: Open or update the pull request
+      - name: Push the branch for review
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_TOKEN: ${{ secrets.BUMP_TOKEN || github.token }}
           GITHUB_TOKEN: ${{ github.token }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
