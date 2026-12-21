@@ -1,0 +1,57 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: audiobookshelf
+  displayName: Audiobookshelf
+  version: 1.0.0
+  minMiabi: "1.10.10" # routes
+  description: Self-hosted audiobook and podcast server with progress sync, podcast downloads, an e-reader and mobile apps.
+  category: Media
+  icon: https://github.com/advplyr.png
+  homepage: https://www.audiobookshelf.org
+  tags: [audiobooks, podcasts, ebooks, media, streaming]
+inputs:
+  - key: url
+    label: Public URL
+    help: Optional. The address Audiobookshelf is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://books.example.com
+volumes:
+  - name: config
+  - name: metadata
+  - name: audiobooks
+  - name: podcasts
+applications:
+  - name: audiobookshelf
+    primary: true
+    image: advplyr/audiobookshelf
+    tag: "3.0.0"
+    ports:
+      - container: 80
+        scheme: http
+    env:
+      # v3 otherwise serves everything under /audiobookshelf.
+      ROUTER_BASE_PATH: ""
+    mounts:
+      - volume: config
+        path: /config
+      - volume: metadata
+        path: /metadata
+      - volume: audiobooks
+        path: /audiobooks
+      - volume: podcasts
+        path: /podcasts
+    resources:
+      memory: 768Mi
+    healthcheck:
+      type: http
+      path: /healthcheck
+      port: 80
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 60
+routes:
+  - app: audiobookshelf
+    host: "{{ .inputs.url }}"

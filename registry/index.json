@@ -1,5 +1,5 @@
 {
-  "etag": "\"6f8f07ef6b9bf912de84d528fec67bba66effefae791b7521a4e1396cbeea23f\"",
+  "etag": "\"87bddd5dd4a23cf5b283189fc0681a3d43024022b708d831da0157a18452ea57\"",
   "generatedAt": "",
   "templates": [
     {
@@ -100,6 +100,20 @@
       ]
     },
     {
+      "name": "audiobookshelf",
+      "slug": "audiobookshelf",
+      "source": "official",
+      "display_name": "Audiobookshelf",
+      "category": "Media",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5e95b325840cd0efd7c81b8ce75c167e523d26366ef66c85571e6273b4b8cc60",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "goauthentik",
       "slug": "goauthentik",
       "source": "official",
@@ -141,6 +155,20 @@
       ]
     },
     {
+      "name": "cal-diy",
+      "slug": "cal-diy",
+      "source": "official",
+      "display_name": "Cal.diy",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:effac23647b36835529246261fa81f1c6ec4cb6c5a3fb707a9ed3c1224fbbb16",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "certio",
       "slug": "certio",
       "source": "official",
@@ -173,6 +201,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:e4945f2dea0cc585a233f3fd1dd5eefa83e85e38a2cfd2dfdd037237f309a123",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "chatwoot",
+      "slug": "chatwoot",
+      "source": "official",
+      "display_name": "Chatwoot",
+      "category": "Business",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bc705610634724dbeb9c197ecfa7daa79c4b3a1ff4789eb9d48366a87658f8f7",
           "released": "2026-12-21"
         }
       ]
@@ -224,6 +266,20 @@
       ]
     },
     {
+      "name": "documenso",
+      "slug": "documenso",
+      "source": "official",
+      "display_name": "Documenso",
+      "category": "Business",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:346fa7da44505f1ceff8373415f90dbd2294f901e64ca4fd2526f84a76070233",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
       "name": "dragonfly",
       "slug": "dragonfly",
       "source": "official",
@@ -247,6 +303,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:81e1fcb21b4f399eb8cd50d9a55a212552509f2d180a5964eba268d26a85fc80",
+          "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "firefly-iii",
+      "slug": "firefly-iii",
+      "source": "official",
+      "display_name": "Firefly III",
+      "category": "Finance",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:d9aed9fd7d2d81ca06d62e08fac373b12998f115897968b69b1c8d096d90b524",
           "released": "2026-12-21"
         }
       ]
@@ -504,6 +574,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:c8b96ffa11bc12935cdb69fecdd613e1bd05ce4bdbcfeb17940c30364c7fc26d"
+        }
+      ]
+    },
+    {
+      "name": "kimai",
+      "slug": "kimai",
+      "source": "official",
+      "display_name": "Kimai",
+      "category": "Business",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bb5e1af67f382509a969f04e02efa89c6099b6b368ed2b54efe576388694c4b4",
+          "released": "2026-12-21"
         }
       ]
     },
@@ -1189,6 +1273,20 @@
           "version": "1.0.0",
           "digest": "sha256:c6cf61eb1669c9cd537ec9c255c7103b8a52cdb2c0e854f99c5fbb23c3a5d44b",
           "released": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "name": "twenty",
+      "slug": "twenty",
+      "source": "official",
+      "display_name": "Twenty",
+      "category": "Business",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:3daf9c2a82e26df00d23709d4a260e23be205cebd598290a36dc96cc8c1da0e5",
+          "released": "2026-12-21"
         }
       ]
     },
