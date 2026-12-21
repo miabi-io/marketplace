@@ -1,0 +1,46 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: typesense
+  displayName: Typesense
+  version: 1.0.0
+  description: Fast, typo-tolerant search engine with faceting, geo search, vector and semantic search, behind a simple REST API.
+  category: Database
+  icon: https://github.com/typesense.png
+  homepage: https://typesense.org
+  tags: [search, full-text-search, vector-search, database]
+inputs:
+  - key: api_key
+    label: Admin API key
+    help: Full access to every collection. Leave blank to auto-generate. Create scoped search-only keys from it through the API.
+    type: password
+    generate: true
+    length: 40
+    required: true
+volumes:
+  - name: data
+applications:
+  - name: typesense
+    primary: true
+    image: typesense/typesense
+    tag: "30.2"
+    ports:
+      - container: 8108
+        scheme: http
+    env:
+      TYPESENSE_API_KEY: "{{ .inputs.api_key }}"
+      TYPESENSE_DATA_DIR: /data
+      TYPESENSE_ENABLE_CORS: "true"
+    secretEnv:
+      - TYPESENSE_API_KEY
+    mounts:
+      - volume: data
+        path: /data
+    healthcheck:
+      type: http
+      path: /health
+      port: 8108
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20

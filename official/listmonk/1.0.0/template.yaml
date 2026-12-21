@@ -1,0 +1,76 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: listmonk
+  displayName: listmonk
+  version: 1.0.0
+  description: High-performance newsletter and mailing list manager with campaigns, templates and analytics.
+  category: Email
+  icon: https://github.com/knadh/listmonk/raw/master/static/public/static/favicon.png
+  homepage: https://listmonk.app
+  tags: [newsletter, mailing-list, email, campaigns, marketing]
+inputs:
+  - key: admin_user
+    label: Admin username
+    help: The Super Admin account created on first start.
+    type: string
+    required: true
+    default: admin
+    pattern: "^[a-zA-Z0-9_.-]{3,}$"
+  - key: admin_password
+    label: Admin password
+    help: Leave blank to auto-generate. Only used on first start; change it later in the app.
+    type: password
+    generate: true
+    length: 24
+    required: true
+  - key: timezone
+    label: Timezone
+    help: IANA name, used for scheduled campaigns.
+    type: string
+    default: Etc/UTC
+databases:
+  - name: db
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+volumes:
+  - name: uploads
+applications:
+  - name: listmonk
+    primary: true
+    image: listmonk/listmonk
+    tag: "v6.2.0"
+    # --idempotent installs only on an empty database; --upgrade runs migrations after an image change.
+    command: ["sh", "-c", "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && exec ./listmonk --config ''"]
+    ports:
+      - container: 9000
+        scheme: http
+    env:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: "{{ .databases.db.host }}"
+      LISTMONK_db__port: "{{ .databases.db.port }}"
+      LISTMONK_db__user: "{{ .databases.db.user }}"
+      LISTMONK_db__password: "{{ .databases.db.password }}"
+      LISTMONK_db__database: "{{ .databases.db.name }}"
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_db__max_open: "25"
+      LISTMONK_db__max_idle: "25"
+      LISTMONK_db__max_lifetime: 300s
+      LISTMONK_ADMIN_USER: "{{ .inputs.admin_user }}"
+      LISTMONK_ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+      TZ: "{{ .inputs.timezone }}"
+    secretEnv:
+      - LISTMONK_db__password
+      - LISTMONK_ADMIN_PASSWORD
+    mounts:
+      - volume: uploads
+        path: /listmonk/uploads
+    healthcheck:
+      type: http
+      path: /health
+      port: 9000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 30

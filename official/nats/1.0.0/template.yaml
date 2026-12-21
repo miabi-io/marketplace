@@ -1,0 +1,71 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: nats
+  displayName: NATS
+  version: 1.0.0
+  description: Lightweight, high-performance messaging with pub/sub, request/reply and JetStream persistent streams, key-value and object stores.
+  category: Database
+  icon: https://cdn.simpleicons.org/natsdotio
+  homepage: https://nats.io
+  tags: [messaging, pubsub, queue, streaming, jetstream, key-value]
+inputs:
+  - key: token
+    label: Client token
+    help: Clients authenticate with it. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 32
+    required: true
+  - key: max_file_store
+    label: JetStream disk limit
+    help: Maximum disk space for persistent streams, e.g. 1G or 10G.
+    type: string
+    default: 5G
+    pattern: "^[0-9]+[KMGT]?$"
+volumes:
+  - name: data
+configs:
+  - name: nats
+    files:
+      nats-server.conf: |
+        port: 4222
+        http_port: 8222
+        server_name: "nats"
+        authorization {
+          # NATS resolves $NATS_TOKEN from the environment, so the secret stays out of the file.
+          token: $NATS_TOKEN
+        }
+        jetstream {
+          store_dir: "/data"
+          max_file_store: {{ .inputs.max_file_store }}
+        }
+applications:
+  - name: nats
+    primary: true
+    image: nats
+    tag: "2.15.4-alpine"
+    env:
+      NATS_TOKEN: "{{ .inputs.token }}"
+    secretEnv:
+      - NATS_TOKEN
+    ports:
+      - container: 4222
+      - container: 8222
+        scheme: http
+    mounts:
+      - volume: data
+        path: /data
+      - config: nats
+        key: nats-server.conf
+        path: /etc/nats/nats-server.conf
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /healthz
+      port: 8222
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 10

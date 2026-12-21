@@ -1,0 +1,10 @@
+released: "2026-12-21"
+notes: |
+  Deploys now stop the running container before starting the new one, so two copies never share
+  the data volume; upgrading switches existing installs too, unless their strategy was changed in
+  the console. Requires Miabi 1.10.37 or later.
+
+  Image updates:
+  - `gitlab`: `gitlab/gitlab-ce` 19.5.3-ce.0 → 19.7.0-ce.0
+images:
+  gitlab: sha256:ee679d1bf127f7494bf39b8028193b4fab2dc71705856c19fc6f78ef94fc3716

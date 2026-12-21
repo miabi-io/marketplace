@@ -1,0 +1,29 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: it-tools
+  displayName: IT-Tools
+  version: 1.0.0
+  description: Collection of handy online tools for developers, such as encoders, converters, generators and formatters, all running in the browser.
+  category: Development
+  icon: https://github.com/CorentinTh/it-tools/raw/main/public/favicon-32x32.png
+  homepage: https://it-tools.tech
+  tags: [developer-tools, utilities, converters, encoders]
+applications:
+  - name: it-tools
+    primary: true
+    image: corentinth/it-tools
+    tag: "2024.10.22-7ca5933"
+    ports:
+      - container: 80
+        scheme: http
+    resources:
+      memory: 64Mi
+    healthcheck:
+      type: http
+      path: /
+      port: 80
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 5

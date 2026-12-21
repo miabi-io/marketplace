@@ -1,0 +1,59 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: changedetection
+  displayName: changedetection.io
+  version: 1.0.0
+  minMiabi: "1.10.37" # optional applications (when)
+  description: Website change detection and monitoring, with restock and price alerts and notifications to dozens of services.
+  category: Monitoring
+  icon: https://github.com/dgtlmoon/changedetection.io/raw/master/changedetectionio/static/images/avatar-256x256.png
+  homepage: https://changedetection.io
+  tags: [monitoring, change-detection, scraping, alerts, price-tracking]
+inputs:
+  - key: base_url
+    label: Public URL
+    help: Optional. Used for links back to the app in notifications.
+    type: string
+    pattern: "^(https?://.+)?$"
+    placeholder: https://changes.example.com
+  - key: browser
+    label: Chrome browser
+    help: Adds a headless Chrome so watches can fetch JavaScript-heavy pages, take screenshots and use the visual selector. Uses about 1 GB more memory.
+    type: bool
+    default: "false"
+volumes:
+  - name: datastore
+applications:
+  - name: changedetection
+    primary: true
+    image: ghcr.io/dgtlmoon/changedetection.io
+    tag: "0.71.4"
+    ports:
+      - container: 5000
+        scheme: http
+    env:
+      BASE_URL: "{{ .inputs.base_url }}"
+      PLAYWRIGHT_DRIVER_URL: '{{ if eq .inputs.browser "true" }}ws://{{ .applications.browser.alias }}:3000{{ end }}'
+    mounts:
+      - volume: datastore
+        path: /datastore
+    healthcheck:
+      type: http
+      path: /
+      port: 5000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20
+  - name: browser
+    when: { input: browser, equals: "true" }
+    image: dgtlmoon/sockpuppetbrowser
+    tag: "0.0.5"
+    env:
+      SCREEN_WIDTH: "1920"
+      SCREEN_HEIGHT: "1024"
+      SCREEN_DEPTH: "16"
+      MAX_CONCURRENT_CHROME_PROCESSES: "4"
+    resources:
+      memory: 1Gi

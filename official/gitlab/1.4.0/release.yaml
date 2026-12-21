@@ -1,0 +1,11 @@
+released: "2026-12-21"
+notes: |
+  The initial root password now lives in the app's encrypted environment (`GITLAB_ROOT_PASSWORD`)
+  and `gitlab.rb` references it as `${{ env.GITLAB_ROOT_PASSWORD }}`, so the `gitlab-omnibus` config
+  holds no secret and is no longer marked sensitive. Deploys now stop the running container before
+  starting the new one, so two copies never share the data volume. Requires Miabi 1.10.37 or later.
+
+  Existing installs need nothing: the root password only applies on first boot, so the upgrade's
+  warnings about `GITLAB_ROOT_PASSWORD` and the changed `gitlab.rb` can be ignored.
+images:
+  gitlab: sha256:6863d156a1a477bd6f69fc674b671d0163cd8b06bf63bb17cc4a4a803b78b27c

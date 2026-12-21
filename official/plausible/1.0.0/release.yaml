@@ -1,0 +1,4 @@
+released: "2026-12-21"
+images:
+  clickhouse: sha256:cd450891db46cc6ffe313ca2b0fb7dbfb897a6873ca74a724cbe050a2cf62621
+  plausible: sha256:f92a0d7f608187ae6163fb9a033281d0a0c1d4fcb895205676432eff82c9aec4

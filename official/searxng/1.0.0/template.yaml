@@ -1,0 +1,82 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: searxng
+  displayName: SearXNG
+  version: 1.0.0
+  description: Privacy-respecting metasearch engine that aggregates results from 200+ search services without tracking or profiling users.
+  category: Productivity
+  icon: https://cdn.simpleicons.org/searxng
+  homepage: https://docs.searxng.org
+  tags: [search, privacy, metasearch, ai-tools]
+inputs:
+  - key: base_url
+    label: Public URL
+    help: Optional. The address SearXNG is served on, used for links and the OpenSearch description.
+    type: string
+    pattern: "^(https?://.+)?$"
+    placeholder: https://search.example.com
+  - key: instance_name
+    label: Instance name
+    type: string
+    default: SearXNG
+  - key: contact_url
+    label: Contact URL
+    help: Optional, e.g. mailto:admin@example.com. Wikidata and OpenStreetMap results are only enabled when it is set, per their usage policies.
+    type: string
+    placeholder: mailto:admin@example.com
+  - key: secret
+    label: Secret key
+    help: Signs cookies and image proxy URLs. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 32
+    required: true
+volumes:
+  - name: cache
+configs:
+  - name: settings
+    files:
+      settings.yml: |
+        use_default_settings: true
+        general:
+          instance_name: "{{ .inputs.instance_name }}"
+        search:
+          formats:
+            - html
+            - json
+        server:
+          limiter: false
+          image_proxy: true
+        ui:
+          static_use_hash: true
+applications:
+  - name: searxng
+    primary: true
+    image: searxng/searxng
+    tag: "2026.12.20-7338ddb46"
+    ports:
+      - container: 8080
+        scheme: http
+    env:
+      SEARXNG_SECRET: "{{ .inputs.secret }}"
+      SEARXNG_BASE_URL: "{{ .inputs.base_url }}"
+      SEARXNG_CONTACT_URL: "{{ .inputs.contact_url }}"
+    secretEnv:
+      - SEARXNG_SECRET
+    mounts:
+      - volume: cache
+        path: /var/cache/searxng
+      - config: settings
+        key: settings.yml
+        path: /etc/searxng/settings.yml
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /healthz
+      port: 8080
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20

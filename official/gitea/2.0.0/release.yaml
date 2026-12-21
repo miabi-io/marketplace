@@ -1,0 +1,22 @@
+released: "2026-12-21"
+notes: |
+  Deploys now stop the running container before starting the new one, so two copies never share
+  the data volume; upgrading switches existing installs too, unless their strategy was changed in
+  the console. Requires Miabi 1.10.37 or later.
+
+  Gitea 28.5. Gitea now numbers releases 28.x; 28.0 is the release after 1.27, and the database
+  migrates on start. Back up the data volume and database before upgrading.
+
+  Two upstream changes may need attention:
+  - Completed Actions runs older than 400 days are deleted by a new nightly task
+    (`RUN_RETENTION_DAYS`). Set `GITEA__actions__RUN_RETENTION_DAYS=0` on the app before upgrading to
+    keep them all.
+  - Git network operations (migrations, mirrors) go through an internal proxy. In the default `lax`
+    mode, `[security] ALLOWED_HOST_LIST` no longer restricts public hosts; set
+    `GITEA__security__EGRESS_MODE=strict` if you relied on it.
+
+  Image updates:
+  - `gitea`: `gitea/gitea` 1.27 → 28.5
+breaking: true
+images:
+  gitea: sha256:619803f3608fee9d3689e7747343f09ca341230a0c32122740802609b097fa3d

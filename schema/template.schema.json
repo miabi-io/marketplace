@@ -45,7 +45,7 @@
           "key": { "type": "string", "minLength": 1 },
           "label": { "type": "string" },
           "help": { "type": "string" },
-          "type": { "enum": ["string", "password", "bool", "select", "number"] },
+          "type": { "enum": ["string", "password", "bool", "select", "number", "secret"] },
           "default": { "type": "string" },
           "placeholder": { "type": "string" },
           "pattern": { "type": "string" },
@@ -143,10 +143,21 @@
           "primary": { "type": "boolean" },
           "image": { "type": "string", "minLength": 1 },
           "tag": { "type": "string" },
-          "command": { "type": "array", "items": { "type": "string" } },
+          "command": {
+            "type": "array", "items": { "type": "string" },
+            "description": "Arguments passed to the image's entrypoint, replacing its CMD."
+          },
+          "entrypoint": {
+            "type": "array", "items": { "type": "string" },
+            "description": "Replaces the image's ENTRYPOINT. [\"\"] clears it. Requires minMiabi 1.10.36."
+          },
           "restartPolicy": {
             "enum": ["no", "always", "unless-stopped", "on-failure"],
             "description": "Container restart policy (default unless-stopped). on-failure lets a one-shot app such as a migration runner exit cleanly and stay stopped. Requires minMiabi 1.10.10."
+          },
+          "strategy": {
+            "enum": ["recreate", "rolling"],
+            "description": "How a new release replaces the running one (default rolling). recreate stops the old container first, for apps that cannot share their data with a second copy. Requires minMiabi 1.10.37."
           },
           "ports": {
             "type": "array",
@@ -209,6 +220,18 @@
               "retries": { "type": "integer" },
               "startPeriodSeconds": { "type": "integer" }
             }
+          },
+          "when": {
+            "description": "Install this application only when the input matches: a bool input when neither equals nor in is set.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input"],
+            "properties": {
+              "input": { "type": "string" },
+              "equals": { "type": "string" },
+              "in": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            },
+            "not": { "required": ["equals", "in"] }
           }
         }
       }

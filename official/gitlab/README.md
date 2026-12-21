@@ -26,7 +26,7 @@ stock configuration.
 
 ## What gets created
 
-- One application (`gitlab`, image `gitlab/gitlab-ce:19.5.3-ce.0`) on port 80
+- One application (`gitlab`, image `gitlab/gitlab-ce:19.7.0-ce.0`) on port 80
 - Three volumes: `config` → `/etc/gitlab`, `logs` → `/var/log/gitlab`,
   `data` → `/var/opt/gitlab`
 - One config (`gitlab-omnibus`) holding `gitlab.rb`, mounted at
@@ -73,9 +73,10 @@ Sign-up restrictions**.
   with `miabi configs edit gitlab-omnibus gitlab.rb --reveal`) — saving bumps the
   version and redeploys GitLab, so `gitlab-ctl reconfigure` picks the change up
   on the next boot. Editing the file inside the container does not survive a
-  redeploy: the mounted copy is written back over it. The config is marked
-  **sensitive** because it carries the initial root password, so reading it needs
-  workspace admin and is audit-logged.
+  redeploy: the mounted copy is written back over it. The initial root password
+  is not in the file: it sits in the app's encrypted `GITLAB_ROOT_PASSWORD`
+  variable, which `gitlab.rb` references as `${{ env.GITLAB_ROOT_PASSWORD }}`
+  and Miabi fills in at deploy (Miabi 1.10.37 or later).
 
 ## Upgrades
 

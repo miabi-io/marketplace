@@ -1,0 +1,84 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: litellm
+  displayName: LiteLLM
+  version: 1.0.0
+  minMiabi: "1.10.10" # routes
+  description: LLM gateway with an OpenAI-compatible API in front of 100+ providers, with virtual keys, budgets, rate limits, fallbacks and spend tracking.
+  category: AI
+  icon: https://github.com/BerriAI.png
+  homepage: https://www.litellm.ai
+  tags: [ai, llm, gateway, proxy, openai-compatible]
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address clients and the admin UI use.
+    type: string
+    pattern: "^(https?://.+)?$"
+    placeholder: https://llm.example.com
+  - key: master_key
+    label: Master key
+    help: The admin key, sent as "sk-<this value>". Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 40
+    required: true
+  - key: salt_key
+    label: Salt key
+    help: Encrypts provider API keys stored in the database. Leave blank to auto-generate; never change it once set.
+    type: password
+    generate: true
+    length: 40
+    required: true
+  - key: ui_username
+    label: Admin UI username
+    type: string
+    required: true
+    default: admin
+  - key: ui_password
+    label: Admin UI password
+    help: Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 24
+    required: true
+databases:
+  - name: db
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+applications:
+  - name: litellm
+    primary: true
+    image: ghcr.io/berriai/litellm
+    tag: "v1.114.2"
+    ports:
+      - container: 4000
+        scheme: http
+    env:
+      DATABASE_URL: "{{ .databases.db.uri }}"
+      LITELLM_MASTER_KEY: "sk-{{ .inputs.master_key }}"
+      LITELLM_SALT_KEY: "{{ .inputs.salt_key }}"
+      UI_USERNAME: "{{ .inputs.ui_username }}"
+      UI_PASSWORD: "{{ .inputs.ui_password }}"
+      PROXY_BASE_URL: "{{ .inputs.public_url }}"
+      STORE_MODEL_IN_DB: "True"
+    secretEnv:
+      - DATABASE_URL
+      - LITELLM_MASTER_KEY
+      - LITELLM_SALT_KEY
+      - UI_PASSWORD
+    resources:
+      memory: 1Gi
+    healthcheck:
+      # The image has no curl, wget or bash.
+      type: command
+      command: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=4)"
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 90
+routes:
+  - app: litellm
+    host: "{{ .inputs.public_url }}"

@@ -85,6 +85,9 @@ func (m *Manifest) Validate() error {
 		if in.Length < 0 {
 			return fmt.Errorf("input %q: length cannot be negative", in.Key)
 		}
+		if err := m.validateSecretInput(in); err != nil {
+			return err
+		}
 	}
 
 	// Databases: unique names, known engine, valid placement, redis not shared.
@@ -146,6 +149,12 @@ func (m *Manifest) Validate() error {
 	if err := m.validateRoutes(); err != nil {
 		return err
 	}
+	if err := m.validateConditions(); err != nil {
+		return err
+	}
+	if err := m.validateRefs(); err != nil {
+		return err
+	}
 
 	if m.Stack != nil {
 		if len(m.Applications) == 0 {
@@ -181,6 +190,13 @@ func (m *Manifest) validateApplications(volNames, cfgNames map[string]bool) erro
 		case "", "no", "always", "unless-stopped", "on-failure":
 		default:
 			return fmt.Errorf("application %q: restartPolicy must be no, always, unless-stopped or on-failure", a.Name)
+		}
+		switch a.Strategy {
+		case "", "recreate", "rolling":
+		case "canary":
+			return fmt.Errorf("application %q: strategy canary is set per install in the console, not in a template", a.Name)
+		default:
+			return fmt.Errorf("application %q: strategy must be recreate or rolling", a.Name)
 		}
 		for _, p := range a.Ports {
 			if p.Container <= 0 || p.Container > 65535 {

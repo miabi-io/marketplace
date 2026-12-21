@@ -1,0 +1,41 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: ollama
+  displayName: Ollama
+  version: 1.0.0
+  description: Run open large language models such as Llama, Qwen, Gemma and Mistral on your own server, behind an OpenAI-compatible API.
+  category: AI
+  icon: https://cdn.simpleicons.org/ollama
+  homepage: https://ollama.com
+  tags: [ai, llm, inference, openai-compatible, models]
+inputs:
+  - key: keep_alive
+    label: Keep models loaded
+    help: How long a model stays in memory after its last request, e.g. 5m, 1h, or -1 for always.
+    type: string
+    default: 5m
+volumes:
+  - name: models
+applications:
+  - name: ollama
+    primary: true
+    image: ollama/ollama
+    tag: "0.40.25"
+    ports:
+      - container: 11434
+        scheme: http
+    env:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "{{ .inputs.keep_alive }}"
+    mounts:
+      - volume: models
+        path: /root/.ollama
+    healthcheck:
+      type: http
+      path: /
+      port: 11434
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 10

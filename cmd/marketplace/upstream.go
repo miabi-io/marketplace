@@ -671,6 +671,43 @@ func lintWarnings(cat *catalog.Catalog) []string {
 		if rel.Breaking && strings.TrimSpace(rel.Notes) == "" {
 			out = append(out, fmt.Sprintf("%s@%s: breaking release without notes", where, v.Version))
 		}
+		for _, w := range secretWarnings(v.Manifest) {
+			out = append(out, fmt.Sprintf("%s@%s: %s", where, v.Version, w))
+		}
+	}
+	return out
+}
+
+var inlineDBSecretRe = regexp.MustCompile(`\.databases\.[a-z0-9-]+\.(password|uri|url)\b`)
+
+// secretWarnings flags secrets written into config files, which then sit in plain text in every install's config.
+func secretWarnings(m *manifest.Manifest) []string {
+	var out []string
+	if names := m.SecretRefs(); len(names) > 0 {
+		out = append(out, fmt.Sprintf("names workspace secret(s) %s directly; use a `type: secret` input so each install picks its own", strings.Join(names, ", ")))
+	}
+	var sensitive []*regexp.Regexp
+	for _, in := range m.Inputs {
+		if in.Type == manifest.InputPassword || in.Generate {
+			sensitive = append(sensitive, regexp.MustCompile(`\.inputs\.`+regexp.QuoteMeta(in.Key)+`\b`))
+		}
+	}
+	for _, c := range m.Configs {
+		files := make([]string, 0, len(c.Files))
+		for f := range c.Files {
+			files = append(files, f)
+		}
+		sort.Strings(files)
+		for _, f := range files {
+			content := c.Files[f]
+			leak := inlineDBSecretRe.MatchString(content)
+			for _, re := range sensitive {
+				leak = leak || re.MatchString(content)
+			}
+			if leak {
+				out = append(out, fmt.Sprintf("config %q file %s writes a secret into the file; put the value in secretEnv and reference it as ${{ env.NAME }}", c.Name, f))
+			}
+		}
 	}
 	return out
 }

@@ -6,7 +6,7 @@ fork of Gitea.
 
 ## What gets created
 
-- One application (`forgejo`, image `codeberg.org/forgejo/forgejo:15`) on port 3000
+- One application (`forgejo`, image `codeberg.org/forgejo/forgejo:17`) on port 3000
 - A PostgreSQL 17 database (`db`), wired in through environment variables
 - One volume, `data` → `/data`, holding repositories, LFS objects, attachments
   and `app.ini`
@@ -31,5 +31,5 @@ app's environment. Otherwise clone URLs and emails point at the wrong address.
   over HTTPS, or publish the container's SSH port yourself after install.
 - **Actions runners are separate.** Run a Forgejo Runner elsewhere and register
   it against this instance.
-- **The tag `15` follows the 15.x line**, so a redeploy can pick up a newer
-  15.x patch release.
+- **The tag `17` follows the 17.x line**, so a redeploy can pick up a newer
+  17.x patch release.

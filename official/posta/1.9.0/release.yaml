@@ -1,0 +1,9 @@
+released: "2026-12-21"
+notes: |
+  The dedicated worker is now optional: choose **embedded** under *Background worker* to run
+  deliveries, retries and webhooks inside the server instead of a separate service. New installs
+  default to the dedicated worker, as before. Existing installs keep their worker on upgrade.
+  Requires Miabi 1.10.37 or later.
+images:
+  server: sha256:8d7e4d9cd230638cca4137631e9b307f277852c341210500751d4338dca52ce3
+  worker: sha256:8d7e4d9cd230638cca4137631e9b307f277852c341210500751d4338dca52ce3
