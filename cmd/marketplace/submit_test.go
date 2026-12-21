@@ -96,7 +96,7 @@ func TestTierFromStats(t *testing.T) {
 		t.Errorf("established project got %s", tier)
 	}
 	for name, mutate := range map[string]func(*upstreamStats){
-		"few stars": func(s *upstreamStats) { s.Stars = 999 },
+		"few stars": func(s *upstreamStats) { s.Stars = 499 },
 		"young":     func(s *upstreamStats) { s.FirstRelease = now.AddDate(0, -6, 0) },
 		"idle":      func(s *upstreamStats) { s.LastRelease = now.AddDate(-2, 0, 0) },
 		"archived":  func(s *upstreamStats) { s.Archived = true },

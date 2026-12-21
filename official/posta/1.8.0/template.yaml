@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: posta
   displayName: Posta
-  version: 1.2.0
+  version: 1.8.0
   description: Self-hosted transactional email & SMTP platform — send, receive, and verify email.
   category: Email
   icon: https://github.com/goposta.png
@@ -13,7 +13,7 @@ metadata:
     email: me@jkaninda.dev
     website: https://jkaninda.dev
   tags: [email, smtp, transactional, mail, self-hosted]
-  minMiabi: "1.8.0"
+  minMiabi: "1.10.10" # routes
 
 inputs:
   - key: web_url
@@ -89,7 +89,7 @@ applications:
   - name: server
     primary: true
     image: jkaninda/posta
-    tag: "0.15.0"
+    tag: "0.23.0"
     ports:
       - container: 9000
         scheme: http
@@ -136,7 +136,7 @@ applications:
   # Same image with the `worker` command, so it scales independently of the API.
   - name: worker
     image: jkaninda/posta
-    tag: "0.15.0"
+    tag: "0.23.0"
     command: ["worker"]
     env:
       POSTA_WORKER_CONCURRENCY: "10"
@@ -146,3 +146,7 @@ applications:
         path: /data
     healthcheck:
       type: none
+# Created on install when the URL's domain belongs to this workspace; skipped with a warning otherwise.
+routes:
+  - app: server
+    host: "{{ .inputs.web_url }}"

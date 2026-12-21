@@ -211,7 +211,11 @@ type bumpResult struct {
 	Path     string   `json:"path"`
 	Changes  []string `json:"changes"`
 	Breaking bool     `json:"breaking"`
+	Pruned   []string `json:"pruned,omitempty"`
 }
+
+// keepVersions is how many versions a template keeps; bump deletes older ones, which Miabi tolerates for installs still on them.
+const keepVersions = 5
 
 type bumpOptions struct {
 	major   bool
@@ -255,11 +259,14 @@ func bump(args []string, opt bumpOptions) error {
 		return nil
 	}
 	for _, r := range done {
-		verb := "created"
+		verb, removed := "created", "removed"
 		if opt.dryRun {
-			verb = "would create"
+			verb, removed = "would create", "would remove"
 		}
 		fmt.Printf("%s %s %s -> %s: %s\n", verb, r.Template, r.From, r.To, strings.Join(r.Changes, ", "))
+		if len(r.Pruned) > 0 {
+			fmt.Printf("  %s %s (keeping the newest %d)\n", removed, strings.Join(r.Pruned, ", "), keepVersions)
+		}
 	}
 	if len(done) == 0 {
 		fmt.Println("nothing to bump")
@@ -342,7 +349,7 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 		}
 	}
 	dir := filepath.Join(t.Source, t.Name, next)
-	res := &bumpResult{Template: t.Name, From: cur.Version, To: next, Path: dir, Changes: changes, Breaking: breaking}
+	res := &bumpResult{Template: t.Name, From: cur.Version, To: next, Path: dir, Changes: changes, Breaking: breaking, Pruned: prunable(t)}
 	if opt.dryRun {
 		return res, nil
 	}
@@ -352,7 +359,41 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 	if err := os.WriteFile(filepath.Join(dir, "template.yaml"), []byte(text), 0o644); err != nil {
 		return nil, err
 	}
-	return res, writeRelease(dir, rel)
+	if err := writeRelease(dir, rel); err != nil {
+		return nil, err
+	}
+	for _, v := range res.Pruned {
+		if err := os.RemoveAll(filepath.Join(t.Source, t.Name, v)); err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+// prunable lists the versions outside the newest keepVersions once a new one is added, sparing any a kept version's requiresFrom names.
+func prunable(t catalog.Template) []string {
+	keep := map[string]bool{}
+	for i, v := range t.Versions {
+		if i+1 < keepVersions {
+			keep[v.Version] = true
+		}
+	}
+	// A pruned requiresFrom would leave older installs unable to upgrade, and the catalog refuses to load it.
+	for grew := true; grew; {
+		grew = false
+		for _, v := range t.Versions {
+			if rf := v.Info().RequiresFrom; keep[v.Version] && rf != "" && !keep[rf] {
+				keep[rf], grew = true, true
+			}
+		}
+	}
+	var out []string
+	for _, v := range t.Versions {
+		if !keep[v.Version] {
+			out = append(out, v.Version)
+		}
+	}
+	return out
 }
 
 func appIn(m *manifest.Manifest, name string) bool {

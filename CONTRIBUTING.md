@@ -27,7 +27,7 @@ point to the issue form.
 
 | Tier | When | Folder |
 |---|---|---|
-| Official | Adopted upstream project: 1,000+ GitHub stars, first release more than a year ago, a release in the last 12 months, not archived | `official/` |
+| Official | Adopted upstream project: 500+ GitHub stars, first release more than a year ago, a release in the last 12 months, not archived | `official/` |
 | Community | Anything else, including upstreams that are not on GitHub | `community/` |
 
 The bot reads these signals from the GitHub API and gives its reasoning on the
@@ -141,7 +141,9 @@ make generate
 
 It copies the latest version, retags the images (keeping comments and layout),
 and writes a `release.yaml` with the date, the image changes as notes, and the
-digest each tag resolves to. A weekly workflow opens one pull request per
+digest each tag resolves to. A template keeps its **newest 5 versions**: the
+bump deletes older ones, except a version a kept one names in `requiresFrom`.
+Installs still on a removed version upgrade normally. A weekly workflow opens one pull request per
 template that has an update; major upgrades come as draft PRs, opened from a
 manual run of that workflow.
 

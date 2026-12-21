@@ -21,6 +21,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/miabi-io/marketplace/internal/catalog"
 	"github.com/miabi-io/marketplace/manifest"
 )
 
@@ -102,5 +103,29 @@ func TestNextVersion(t *testing.T) {
 	}
 	if got := nextVersion("1.4.2", true); got != "2.0.0" {
 		t.Fatalf("major: %s", got)
+	}
+}
+
+func TestPrunableKeepsTheNewestVersions(t *testing.T) {
+	versions := func(vs ...string) catalog.Template {
+		tpl := catalog.Template{Name: "x"}
+		for _, v := range vs {
+			tpl.Versions = append(tpl.Versions, catalog.Version{Version: v})
+		}
+		return tpl
+	}
+	if got := prunable(versions("1.3.0", "1.2.0", "1.1.0", "1.0.0")); len(got) != 0 {
+		t.Errorf("four versions plus the new one fit, got %v", got)
+	}
+	got := prunable(versions("1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0"))
+	if strings.Join(got, ",") != "1.2.0,1.1.0" {
+		t.Errorf("pruned %v, want the two oldest", got)
+	}
+
+	chained := versions("2.2.0", "2.1.0", "2.0.0", "1.9.0", "1.8.0", "1.7.0", "1.6.0")
+	chained.Versions[1].Release = &catalog.Release{RequiresFrom: "1.8.0"}
+	chained.Versions[4].Release = &catalog.Release{RequiresFrom: "1.6.0"}
+	if got := prunable(chained); strings.Join(got, ",") != "1.7.0" {
+		t.Errorf("pruned %v, want only 1.7.0: 1.8.0 and 1.6.0 are upgrade stepping stones", got)
 	}
 }
