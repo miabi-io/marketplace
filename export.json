@@ -1,5 +1,5 @@
 {
-  "etag": "\"87bddd5dd4a23cf5b283189fc0681a3d43024022b708d831da0157a18452ea57\"",
+  "etag": "\"488ac3a21cb333df5f150e0d0bdf89d151f159e5547b172c4b9e55c671bcdc7c\"",
   "generatedAt": "",
   "templates": [
     {
@@ -647,6 +647,18 @@
       "slug": "goma-gateway",
       "source": "official",
       "versions": [
+        {
+          "version": "1.3.0",
+          "digest": "sha256:2d44a7bc2f3f123514ea93af6b165a7a07b0e141afc22b99d27e90181c94954c",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: goma-gateway\n  displayName: Goma Gateway\n  version: 1.3.0\n  description: Lightweight declarative API gateway and reverse proxy — routing, middleware, rate limiting, authentication and TLS.\n  category: Web\n  icon: https://raw.githubusercontent.com/jkaninda/goma-gateway/main/logo.png\n  homepage: https://jkaninda.github.io/goma-gateway\n  author:\n    name: Jonas Kaninda\n    email: me@jkaninda.dev\n    website: https://jkaninda.dev\n  tags: [gateway, api-gateway, reverse-proxy, routing, middleware, tls]\n  minMiabi: \"1.8.1\"\n\ninputs:\n  - key: log_level\n    label: Log level\n    help: Verbosity of the gateway log.\n    type: select\n    options: [debug, info, warn, error, off]\n    default: info\n  - key: enable_metrics\n    label: Prometheus metrics\n    help: Expose /metrics on the gateway. Put an auth middleware in front of it before routing that path publicly.\n    type: bool\n    default: \"true\"\n\nvolumes:\n  # extra/ holds hot-reloaded routes and middlewares; certs/ holds certificates you bring yourself.\n  - name: data    # /etc/goma\n  - name: acme    # /etc/letsencrypt\n\nconfigs:\n  # Edit under Configs to redeploy; routes you want to change without a restart belong in /etc/goma/extra.\n  - name: config\n    mode: \"0644\"\n    files:\n      goma.yml: |\n        version: \"2\"\n        gateway:\n          timeouts:\n            read: 60\n            write: 60\n            idle: 60\n\n          entryPoints:\n            web:\n              address: \"[::]:8080\"\n            webSecure:\n              address: \"[::]:8443\"\n\n          monitoring:\n            host: ''                                    # any host; set one to pin /healthz and /metrics to it\n            enableMetrics: {{ .inputs.enable_metrics }}\n            metricsPath: /metrics\n            enableLiveness: true                        # /healthz — the app healthcheck depends on it\n            enableReadiness: true                       # /readyz\n\n          log:\n            level: {{ .inputs.log_level }}\n\n          # Drop YAML files here to add routes and middlewares without a redeploy; Goma watches the directory.\n          extraConfig:\n            directory: /etc/goma/extra\n            watch: true\n\n          # Empty: the gateway answers /healthz and 404s everything else until you add a route.\n          routes: []\n\n        middlewares: []\n\napplications:\n  - name: goma-gateway\n    primary: true\n    image: jkaninda/goma-gateway\n    tag: \"1.2.4\"\n    ports:\n      # Attach a Miabi domain to plain HTTP since TLS terminates at the platform gateway; 8443 is for direct traffic.\n      - container: 8080\n        scheme: http\n      - container: 8443\n        scheme: https\n    mounts:\n      - volume: data\n        path: /etc/goma\n      - volume: acme\n        path: /etc/letsencrypt\n      # Lands inside the /etc/goma volume, at the path Goma loads by default.\n      - config: config\n        key: goma.yml\n        path: /etc/goma/goma.yml\n    healthcheck:\n      type: http\n      path: /healthz\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-21",
+            "notes": "Image updates:\n- `goma-gateway`: `jkaninda/goma-gateway` 1.2.0 → 1.2.4\n",
+            "images": {
+              "goma-gateway": "sha256:ad250d7838a43397fd5050340f9bff99920d379d37e904103800e35ecb8b4f7c"
+            }
+          }
+        },
         {
           "version": "1.2.0",
           "digest": "sha256:174e21bd6d655b5ff9700f0c01c376aca69cfba2b65ce38b5396c97881d0fc52",
