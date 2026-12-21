@@ -1,0 +1,181 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: chatwoot
+  displayName: Chatwoot
+  version: 1.0.0
+  minMiabi: "1.10.10" # routes
+  description: Customer support inbox for website live chat, e-mail, WhatsApp, Telegram and social channels, with a help center and automation.
+  category: Business
+  icon: https://github.com/chatwoot.png
+  homepage: https://www.chatwoot.com
+  tags: [support, live-chat, helpdesk, inbox, customer-service]
+inputs:
+  - key: url
+    label: Public URL
+    help: The address Chatwoot is served on. The chat widget, e-mails and links are built from it.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://support.example.com
+  - key: secret_key_base
+    label: Secret key base
+    help: Signs sessions and cookies. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 64
+    required: true
+  - key: postgres_password
+    label: Database password
+    help: Password of the bundled PostgreSQL. Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 32
+    required: true
+  - key: signup
+    label: Allow sign-ups
+    help: Let anyone create an account on this instance. The first admin is always created from the onboarding page.
+    type: bool
+    default: "false"
+  - key: smtp_host
+    label: SMTP host
+    help: Optional. Enables invitations, password resets and e-mail notifications.
+    type: string
+    placeholder: smtp.example.com
+  - key: smtp_port
+    label: SMTP port
+    type: number
+    default: "587"
+  - key: smtp_username
+    label: SMTP username
+    type: string
+  - key: smtp_password
+    label: SMTP password
+    type: password
+  - key: smtp_from
+    label: Sender
+    type: string
+    default: Chatwoot <support@example.com>
+databases:
+  # Dedicated: Sidekiq queues and ActionCable need their own Redis.
+  - name: redis
+    engine: redis
+    version: "8-alpine"
+    placement: dedicated
+volumes:
+  - name: storage
+  - name: postgres
+stack:
+  description: Chatwoot web and Sidekiq worker with PostgreSQL (pgvector) and Redis.
+applications:
+  - name: web
+    primary: true
+    image: chatwoot/chatwoot
+    tag: "v4.21.0"
+    # Apps start together; db:chatwoot_prepare loads the schema on first start and migrates afterwards.
+    command:
+      - sh
+      - -c
+      - |
+        rm -f /app/tmp/pids/server.pid
+        until pg_isready -q -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USERNAME"; do
+          echo "waiting for PostgreSQL"
+          sleep 3
+        done
+        bundle exec rails db:chatwoot_prepare
+        exec bundle exec rails s -p 3000 -b 0.0.0.0
+    ports:
+      - container: 3000
+        scheme: http
+    env: &env
+      NODE_ENV: production
+      RAILS_ENV: production
+      INSTALLATION_ENV: docker
+      RAILS_LOG_TO_STDOUT: "true"
+      FRONTEND_URL: "{{ .inputs.url }}"
+      SECRET_KEY_BASE: "{{ .inputs.secret_key_base }}"
+      # The gateway terminates TLS; redirecting here would also break the in-container health probe.
+      FORCE_SSL: "false"
+      ENABLE_ACCOUNT_SIGNUP: '{{ default "false" .inputs.signup }}'
+      POSTGRES_HOST: "{{ .applications.postgres.alias }}"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: chatwoot
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: "{{ .inputs.postgres_password }}"
+      REDIS_URL: "{{ .databases.redis.uri }}"
+      ACTIVE_STORAGE_SERVICE: local
+      MAILER_SENDER_EMAIL: "{{ .inputs.smtp_from }}"
+      SMTP_ADDRESS: "{{ .inputs.smtp_host }}"
+      SMTP_PORT: '{{ default "587" .inputs.smtp_port }}'
+      SMTP_USERNAME: "{{ .inputs.smtp_username }}"
+      SMTP_PASSWORD: "{{ .inputs.smtp_password }}"
+      SMTP_AUTHENTICATION: '{{ if .inputs.smtp_username }}login{{ end }}'
+      SMTP_ENABLE_STARTTLS_AUTO: "true"
+    secretEnv: &secretEnv
+      - SECRET_KEY_BASE
+      - POSTGRES_PASSWORD
+      - REDIS_URL
+      - SMTP_PASSWORD
+    mounts:
+      - volume: storage
+        path: /app/storage
+    resources:
+      memory: 1536Mi
+    healthcheck:
+      type: http
+      path: /health
+      port: 3000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 180
+  - name: sidekiq
+    image: chatwoot/chatwoot
+    tag: "v4.21.0"
+    # Jobs need the schema the web app loads on first start.
+    command:
+      - sh
+      - -c
+      - |
+        until wget -q -O /dev/null "$CHATWOOT_WEB_URL/health"; do
+          echo "waiting for the Chatwoot web app"
+          sleep 5
+        done
+        exec bundle exec sidekiq -C config/sidekiq.yml
+    env:
+      <<: *env
+      CHATWOOT_WEB_URL: "http://{{ .applications.web.alias }}:3000"
+    secretEnv: *secretEnv
+    mounts:
+      - volume: storage
+        path: /app/storage
+    resources:
+      memory: 1Gi
+    healthcheck:
+      # Sidekiq serves no HTTP; its liveness is the queue draining.
+      type: none
+  - name: postgres
+    image: pgvector/pgvector
+    # Chatwoot's migrations require the vector extension, which the managed PostgreSQL image lacks.
+    tag: "pg17"
+    env:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "{{ .inputs.postgres_password }}"
+    secretEnv:
+      - POSTGRES_PASSWORD
+    mounts:
+      - volume: postgres
+        path: /var/lib/postgresql/data
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: command
+      command: pg_isready -U postgres -d chatwoot
+      intervalSeconds: 10
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 30
+routes:
+  - app: web
+    host: "{{ .inputs.url }}"

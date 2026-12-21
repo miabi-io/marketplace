@@ -1,0 +1,139 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: twenty
+  displayName: Twenty
+  version: 1.0.0
+  minMiabi: "1.10.36" # entrypoint
+  description: Open-source CRM for companies, people and opportunities, with custom objects, views, workflows and an API.
+  category: Business
+  icon: https://github.com/twentyhq.png
+  homepage: https://twenty.com
+  tags: [crm, sales, customers, contacts, pipeline]
+inputs:
+  - key: url
+    label: Public URL
+    help: The address Twenty is served on. Links, invitations and the API base are built from it.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://crm.example.com
+  - key: encryption_key
+    label: Encryption key
+    help: Encrypts tokens and connected-account credentials. Leave blank to auto-generate; never change it once set.
+    type: password
+    generate: true
+    length: 48
+    required: true
+  - key: smtp_host
+    label: SMTP host
+    help: Optional. Enables invitations, password resets and e-mail verification.
+    type: string
+    placeholder: smtp.example.com
+  - key: smtp_port
+    label: SMTP port
+    type: number
+    default: "587"
+  - key: smtp_username
+    label: SMTP username
+    type: string
+  - key: smtp_password
+    label: SMTP password
+    type: password
+  - key: smtp_from
+    label: Sender address
+    type: string
+    default: crm@example.com
+databases:
+  - name: db
+    engine: postgres
+    version: "17-alpine"
+    placement: auto
+  # Dedicated: BullMQ queues need their own Redis.
+  - name: redis
+    engine: redis
+    version: "8-alpine"
+    placement: dedicated
+volumes:
+  - name: storage
+stack:
+  description: Twenty server and background worker with PostgreSQL and Redis.
+applications:
+  - name: server
+    primary: true
+    image: twentycrm/twenty
+    tag: "v2.74.0"
+    # The database role can lag the instance's running status, and the entrypoint's migrations exit on the first failed login.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        until psql "$PG_DATABASE_URL" -tAc "select 1" > /dev/null 2>&1; do
+          echo "waiting for PostgreSQL"
+          sleep 2
+        done
+        exec /app/entrypoint.sh node dist/main
+    ports:
+      - container: 3000
+        scheme: http
+    env: &env
+      NODE_PORT: "3000"
+      SERVER_URL: "{{ .inputs.url }}"
+      PG_DATABASE_URL: "{{ .databases.db.uri }}"
+      REDIS_URL: "{{ .databases.redis.uri }}"
+      STORAGE_TYPE: local
+      ENCRYPTION_KEY: "{{ .inputs.encryption_key }}"
+      EMAIL_DRIVER: '{{ if .inputs.smtp_host }}smtp{{ else }}logger{{ end }}'
+      EMAIL_SMTP_HOST: "{{ .inputs.smtp_host }}"
+      EMAIL_SMTP_PORT: '{{ default "587" .inputs.smtp_port }}'
+      EMAIL_SMTP_USER: "{{ .inputs.smtp_username }}"
+      EMAIL_SMTP_PASSWORD: "{{ .inputs.smtp_password }}"
+      EMAIL_FROM_ADDRESS: "{{ .inputs.smtp_from }}"
+      EMAIL_FROM_NAME: Twenty
+    secretEnv: &secretEnv
+      - PG_DATABASE_URL
+      - REDIS_URL
+      - ENCRYPTION_KEY
+      - EMAIL_SMTP_PASSWORD
+    mounts:
+      - volume: storage
+        path: /app/packages/twenty-server/.local-storage
+    resources:
+      memory: 2Gi
+    healthcheck:
+      type: http
+      path: /healthz
+      port: 3000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 180
+  - name: worker
+    image: twentycrm/twenty
+    tag: "v2.74.0"
+    # Apps start together; the server creates the schema on first start, so the worker waits for it.
+    command:
+      - sh
+      - -c
+      - |
+        until curl -sf "$TWENTY_SERVER_URL/healthz" > /dev/null; do
+          echo "waiting for the Twenty server"
+          sleep 5
+        done
+        exec yarn worker:prod
+    env:
+      <<: *env
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+      TWENTY_SERVER_URL: "http://{{ .applications.server.alias }}:3000"
+    secretEnv: *secretEnv
+    mounts:
+      - volume: storage
+        path: /app/packages/twenty-server/.local-storage
+    resources:
+      memory: 1Gi
+    healthcheck:
+      # The worker serves no HTTP; its liveness is the queue draining.
+      type: none
+routes:
+  - app: server
+    host: "{{ .inputs.url }}"

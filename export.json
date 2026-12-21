@@ -1,5 +1,5 @@
 {
-  "etag": "\"6f8f07ef6b9bf912de84d528fec67bba66effefae791b7521a4e1396cbeea23f\"",
+  "etag": "\"87bddd5dd4a23cf5b283189fc0681a3d43024022b708d831da0157a18452ea57\"",
   "generatedAt": "",
   "templates": [
     {
@@ -148,6 +148,24 @@
       ]
     },
     {
+      "name": "audiobookshelf",
+      "slug": "audiobookshelf",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5e95b325840cd0efd7c81b8ce75c167e523d26366ef66c85571e6273b4b8cc60",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: audiobookshelf\n  displayName: Audiobookshelf\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Self-hosted audiobook and podcast server with progress sync, podcast downloads, an e-reader and mobile apps.\n  category: Media\n  icon: https://github.com/advplyr.png\n  homepage: https://www.audiobookshelf.org\n  tags: [audiobooks, podcasts, ebooks, media, streaming]\ninputs:\n  - key: url\n    label: Public URL\n    help: Optional. The address Audiobookshelf is served on; a route is created when its domain belongs to this workspace.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://books.example.com\nvolumes:\n  - name: config\n  - name: metadata\n  - name: audiobooks\n  - name: podcasts\napplications:\n  - name: audiobookshelf\n    primary: true\n    image: advplyr/audiobookshelf\n    tag: \"3.0.0\"\n    ports:\n      - container: 80\n        scheme: http\n    env:\n      # v3 otherwise serves everything under /audiobookshelf.\n      ROUTER_BASE_PATH: \"\"\n    mounts:\n      - volume: config\n        path: /config\n      - volume: metadata\n        path: /metadata\n      - volume: audiobooks\n        path: /audiobooks\n      - volume: podcasts\n        path: /podcasts\n    resources:\n      memory: 768Mi\n    healthcheck:\n      type: http\n      path: /healthcheck\n      port: 80\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\nroutes:\n  - app: audiobookshelf\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "audiobookshelf": "sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "goauthentik",
       "slug": "goauthentik",
       "source": "official",
@@ -209,6 +227,24 @@
       ]
     },
     {
+      "name": "cal-diy",
+      "slug": "cal-diy",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:effac23647b36835529246261fa81f1c6ec4cb6c5a3fb707a9ed3c1224fbbb16",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: cal-diy\n  displayName: Cal.diy\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Scheduling and booking pages that sync with your calendars. The MIT-licensed community edition of Cal.com, without the enterprise features.\n  category: Productivity\n  icon: https://github.com/calcom.png\n  homepage: https://github.com/calcom/cal.diy\n  tags: [scheduling, calendar, booking, appointments, meetings]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Cal.diy is served on. Booking links, e-mails and calendar callbacks are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://cal.example.com\n  - key: nextauth_secret\n    label: Session secret\n    help: Signs sign-in sessions. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: encryption_key\n    label: Encryption key\n    help: Encrypts stored calendar and app credentials. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: disable_signup\n    label: Disable sign-ups\n    help: Only the admin created on first start can add people.\n    type: bool\n    default: \"true\"\n  - key: smtp_host\n    label: SMTP host\n    help: Optional, but booking confirmations and reminders are only sent with it.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from\n    label: Sender address\n    type: string\n    default: cal@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: cal\n    primary: true\n    image: calcom/cal.com\n    # Upstream still publishes Cal.diy under the calcom/cal.com image name; ARM builds use a separate -arm tag.\n    tag: \"v6.2.0\"\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      NEXT_PUBLIC_WEBAPP_URL: \"{{ .inputs.url }}\"\n      NEXTAUTH_URL: \"{{ .inputs.url }}\"\n      NEXTAUTH_SECRET: \"{{ .inputs.nextauth_secret }}\"\n      CALENDSO_ENCRYPTION_KEY: \"{{ .inputs.encryption_key }}\"\n      DATABASE_URL: \"{{ .databases.db.uri }}\"\n      DATABASE_DIRECT_URL: \"{{ .databases.db.uri }}\"\n      DATABASE_HOST: \"{{ .databases.db.host }}:{{ .databases.db.port }}\"\n      HOSTNAME: 0.0.0.0\n      CALCOM_TELEMETRY_DISABLED: \"1\"\n      NEXT_PUBLIC_DISABLE_SIGNUP: '{{ default \"true\" .inputs.disable_signup }}'\n      EMAIL_FROM: \"{{ .inputs.smtp_from }}\"\n      EMAIL_FROM_NAME: Cal.diy\n      EMAIL_SERVER_HOST: \"{{ .inputs.smtp_host }}\"\n      EMAIL_SERVER_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      EMAIL_SERVER_USER: \"{{ .inputs.smtp_username }}\"\n      EMAIL_SERVER_PASSWORD: \"{{ .inputs.smtp_password }}\"\n    secretEnv:\n      - NEXTAUTH_SECRET\n      - CALENDSO_ENCRYPTION_KEY\n      - DATABASE_URL\n      - DATABASE_DIRECT_URL\n      - EMAIL_SERVER_PASSWORD\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /auth/login\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 5\n      startPeriodSeconds: 300\nroutes:\n  - app: cal\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "cal": "sha256:ace3bb1219fb7306585ab9f4d94d41af7ee064c343db0498173436bbe857bd49"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "certio",
       "slug": "certio",
       "source": "official",
@@ -257,6 +293,26 @@
             "images": {
               "browser": "sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935",
               "changedetection": "sha256:444db9ddda32fbec09b1026d3f9664367209fa1376b7e4f6cb11660fff45eb05"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chatwoot",
+      "slug": "chatwoot",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bc705610634724dbeb9c197ecfa7daa79c4b3a1ff4789eb9d48366a87658f8f7",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: chatwoot\n  displayName: Chatwoot\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Customer support inbox for website live chat, e-mail, WhatsApp, Telegram and social channels, with a help center and automation.\n  category: Business\n  icon: https://github.com/chatwoot.png\n  homepage: https://www.chatwoot.com\n  tags: [support, live-chat, helpdesk, inbox, customer-service]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Chatwoot is served on. The chat widget, e-mails and links are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://support.example.com\n  - key: secret_key_base\n    label: Secret key base\n    help: Signs sessions and cookies. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 64\n    required: true\n  - key: postgres_password\n    label: Database password\n    help: Password of the bundled PostgreSQL. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: signup\n    label: Allow sign-ups\n    help: Let anyone create an account on this instance. The first admin is always created from the onboarding page.\n    type: bool\n    default: \"false\"\n  - key: smtp_host\n    label: SMTP host\n    help: Optional. Enables invitations, password resets and e-mail notifications.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from\n    label: Sender\n    type: string\n    default: Chatwoot \u003csupport@example.com\u003e\ndatabases:\n  # Dedicated: Sidekiq queues and ActionCable need their own Redis.\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\nvolumes:\n  - name: storage\n  - name: postgres\nstack:\n  description: Chatwoot web and Sidekiq worker with PostgreSQL (pgvector) and Redis.\napplications:\n  - name: web\n    primary: true\n    image: chatwoot/chatwoot\n    tag: \"v4.21.0\"\n    # Apps start together; db:chatwoot_prepare loads the schema on first start and migrates afterwards.\n    command:\n      - sh\n      - -c\n      - |\n        rm -f /app/tmp/pids/server.pid\n        until pg_isready -q -h \"$POSTGRES_HOST\" -p \"$POSTGRES_PORT\" -U \"$POSTGRES_USERNAME\"; do\n          echo \"waiting for PostgreSQL\"\n          sleep 3\n        done\n        bundle exec rails db:chatwoot_prepare\n        exec bundle exec rails s -p 3000 -b 0.0.0.0\n    ports:\n      - container: 3000\n        scheme: http\n    env: \u0026env\n      NODE_ENV: production\n      RAILS_ENV: production\n      INSTALLATION_ENV: docker\n      RAILS_LOG_TO_STDOUT: \"true\"\n      FRONTEND_URL: \"{{ .inputs.url }}\"\n      SECRET_KEY_BASE: \"{{ .inputs.secret_key_base }}\"\n      # The gateway terminates TLS; redirecting here would also break the in-container health probe.\n      FORCE_SSL: \"false\"\n      ENABLE_ACCOUNT_SIGNUP: '{{ default \"false\" .inputs.signup }}'\n      POSTGRES_HOST: \"{{ .applications.postgres.alias }}\"\n      POSTGRES_PORT: \"5432\"\n      POSTGRES_DATABASE: chatwoot\n      POSTGRES_USERNAME: postgres\n      POSTGRES_PASSWORD: \"{{ .inputs.postgres_password }}\"\n      REDIS_URL: \"{{ .databases.redis.uri }}\"\n      ACTIVE_STORAGE_SERVICE: local\n      MAILER_SENDER_EMAIL: \"{{ .inputs.smtp_from }}\"\n      SMTP_ADDRESS: \"{{ .inputs.smtp_host }}\"\n      SMTP_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      SMTP_USERNAME: \"{{ .inputs.smtp_username }}\"\n      SMTP_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      SMTP_AUTHENTICATION: '{{ if .inputs.smtp_username }}login{{ end }}'\n      SMTP_ENABLE_STARTTLS_AUTO: \"true\"\n    secretEnv: \u0026secretEnv\n      - SECRET_KEY_BASE\n      - POSTGRES_PASSWORD\n      - REDIS_URL\n      - SMTP_PASSWORD\n    mounts:\n      - volume: storage\n        path: /app/storage\n    resources:\n      memory: 1536Mi\n    healthcheck:\n      type: http\n      path: /health\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\n  - name: sidekiq\n    image: chatwoot/chatwoot\n    tag: \"v4.21.0\"\n    # Jobs need the schema the web app loads on first start.\n    command:\n      - sh\n      - -c\n      - |\n        until wget -q -O /dev/null \"$CHATWOOT_WEB_URL/health\"; do\n          echo \"waiting for the Chatwoot web app\"\n          sleep 5\n        done\n        exec bundle exec sidekiq -C config/sidekiq.yml\n    env:\n      \u003c\u003c: *env\n      CHATWOOT_WEB_URL: \"http://{{ .applications.web.alias }}:3000\"\n    secretEnv: *secretEnv\n    mounts:\n      - volume: storage\n        path: /app/storage\n    resources:\n      memory: 1Gi\n    healthcheck:\n      # Sidekiq serves no HTTP; its liveness is the queue draining.\n      type: none\n  - name: postgres\n    image: pgvector/pgvector\n    # Chatwoot's migrations require the vector extension, which the managed PostgreSQL image lacks.\n    tag: \"pg17\"\n    env:\n      POSTGRES_DB: chatwoot\n      POSTGRES_USER: postgres\n      POSTGRES_PASSWORD: \"{{ .inputs.postgres_password }}\"\n    secretEnv:\n      - POSTGRES_PASSWORD\n    mounts:\n      - volume: postgres\n        path: /var/lib/postgresql/data\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: command\n      command: pg_isready -U postgres -d chatwoot\n      intervalSeconds: 10\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 30\nroutes:\n  - app: web\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "postgres": "sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061",
+              "sidekiq": "sha256:07a3aa251e5dcf605d63abcc4bded935247a8a811102867f41d93b8e765c72c5",
+              "web": "sha256:07a3aa251e5dcf605d63abcc4bded935247a8a811102867f41d93b8e765c72c5"
             }
           }
         }
@@ -322,6 +378,24 @@
       ]
     },
     {
+      "name": "documenso",
+      "slug": "documenso",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:346fa7da44505f1ceff8373415f90dbd2294f901e64ca4fd2526f84a76070233",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: documenso\n  displayName: Documenso\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Open-source document signing. Send PDFs for signature, sign them in the browser and keep an audit trail, as an alternative to DocuSign.\n  category: Business\n  icon: https://github.com/documenso.png\n  homepage: https://documenso.com\n  tags: [e-signature, documents, pdf, signing, contracts]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Documenso is served on. Signing links in e-mails are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://sign.example.com\n  - key: nextauth_secret\n    label: Session secret\n    help: Signs sign-in sessions. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: encryption_key\n    label: Encryption key\n    help: Encrypts stored secrets. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: encryption_secondary_key\n    label: Secondary encryption key\n    help: Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: signing_passphrase\n    label: Signing certificate passphrase\n    help: Protects the self-signed certificate created on first start. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: disable_signup\n    label: Disable sign-ups\n    help: Turn on after creating your own account to keep strangers out.\n    type: bool\n    default: \"false\"\n  - key: smtp_host\n    label: SMTP host\n    help: Signing requests, confirmations and account e-mails are sent through it.\n    type: string\n    required: true\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_secure\n    label: Implicit TLS\n    help: Turn on for port 465. Leave off for STARTTLS on 587.\n    type: bool\n    default: \"false\"\n  - key: smtp_from\n    label: Sender address\n    type: string\n    default: sign@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: home\napplications:\n  - name: documenso\n    primary: true\n    image: documenso/documenso\n    tag: \"v2.23.1\"\n    # Without a certificate Documenso runs but can't seal signed documents; mounting the home keeps the nodejs owner.\n    command:\n      - sh\n      - -c\n      - |\n        CERT=\"$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH\"\n        if [ ! -s \"$CERT\" ]; then\n          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj \"/CN=Documenso\" -keyout /tmp/signing.key -out /tmp/signing.crt\n          openssl pkcs12 -export -out \"$CERT\" -inkey /tmp/signing.key -in /tmp/signing.crt -passout env:NEXT_PRIVATE_SIGNING_PASSPHRASE\n          rm -f /tmp/signing.key /tmp/signing.crt\n        fi\n        exec sh start.sh\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      PORT: \"3000\"\n      NEXT_PUBLIC_WEBAPP_URL: \"{{ .inputs.url }}\"\n      NEXT_PRIVATE_INTERNAL_WEBAPP_URL: http://localhost:3000\n      NEXTAUTH_SECRET: \"{{ .inputs.nextauth_secret }}\"\n      NEXT_PRIVATE_ENCRYPTION_KEY: \"{{ .inputs.encryption_key }}\"\n      NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: \"{{ .inputs.encryption_secondary_key }}\"\n      NEXT_PRIVATE_DATABASE_URL: \"{{ .databases.db.uri }}\"\n      NEXT_PRIVATE_DIRECT_DATABASE_URL: \"{{ .databases.db.uri }}\"\n      NEXT_PUBLIC_UPLOAD_TRANSPORT: database\n      NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH: /home/nodejs/cert.p12\n      NEXT_PRIVATE_SIGNING_PASSPHRASE: \"{{ .inputs.signing_passphrase }}\"\n      NEXT_PUBLIC_DISABLE_SIGNUP: '{{ default \"false\" .inputs.disable_signup }}'\n      NEXT_PRIVATE_SMTP_TRANSPORT: smtp-auth\n      NEXT_PRIVATE_SMTP_HOST: \"{{ .inputs.smtp_host }}\"\n      NEXT_PRIVATE_SMTP_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      NEXT_PRIVATE_SMTP_USERNAME: \"{{ .inputs.smtp_username }}\"\n      NEXT_PRIVATE_SMTP_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      NEXT_PRIVATE_SMTP_SECURE: '{{ default \"false\" .inputs.smtp_secure }}'\n      NEXT_PRIVATE_SMTP_FROM_NAME: Documenso\n      NEXT_PRIVATE_SMTP_FROM_ADDRESS: \"{{ .inputs.smtp_from }}\"\n    secretEnv:\n      - NEXTAUTH_SECRET\n      - NEXT_PRIVATE_ENCRYPTION_KEY\n      - NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY\n      - NEXT_PRIVATE_DATABASE_URL\n      - NEXT_PRIVATE_DIRECT_DATABASE_URL\n      - NEXT_PRIVATE_SIGNING_PASSPHRASE\n      - NEXT_PRIVATE_SMTP_PASSWORD\n    mounts:\n      - volume: home\n        path: /home/nodejs\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: http\n      path: /api/health\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 120\nroutes:\n  - app: documenso\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "documenso": "sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "dragonfly",
       "slug": "dragonfly",
       "source": "official",
@@ -352,6 +426,25 @@
             "released": "2026-12-21",
             "images": {
               "excalidraw": "sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "firefly-iii",
+      "slug": "firefly-iii",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:d9aed9fd7d2d81ca06d62e08fac373b12998f115897968b69b1c8d096d90b524",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: firefly-iii\n  displayName: Firefly III\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Personal finance manager for tracking expenses, income, budgets, bills and savings goals across accounts and currencies.\n  category: Finance\n  icon: https://github.com/firefly-iii.png\n  homepage: https://www.firefly-iii.org\n  tags: [finance, budgeting, money, expenses, accounting]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Firefly III is served on. Links and e-mails are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://money.example.com\n  - key: owner_email\n    label: Site owner e-mail\n    help: Shown on error pages and receives security notifications.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: app_key\n    label: Application key\n    help: Encrypts stored data. Leave blank to auto-generate; never change it once set, or the data can't be decrypted.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: cron_token\n    label: Cron token\n    help: Authorises the daily job that creates recurring transactions and checks bills. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 32\n    required: true\n  - key: timezone\n    label: Time zone\n    help: e.g. Europe/Paris. Dates are shown in it.\n    type: string\n    default: UTC\n  - key: smtp_host\n    label: SMTP host\n    help: Optional. Enables password resets and notifications.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from\n    label: Sender address\n    type: string\n    default: firefly@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\nvolumes:\n  - name: upload\nstack:\n  description: Firefly III with PostgreSQL and a daily cron trigger.\napplications:\n  - name: firefly\n    primary: true\n    image: fireflyiii/core\n    tag: \"version-6.7.23\"\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      APP_ENV: production\n      APP_URL: \"{{ .inputs.url }}\"\n      APP_KEY: \"{{ .inputs.app_key }}\"\n      SITE_OWNER: \"{{ .inputs.owner_email }}\"\n      TZ: '{{ default \"UTC\" .inputs.timezone }}'\n      # Gateway addresses vary by cluster; trusting all proxies is how upstream documents reverse-proxy setups.\n      TRUSTED_PROXIES: \"**\"\n      DB_CONNECTION: pgsql\n      DB_HOST: \"{{ .databases.db.host }}\"\n      DB_PORT: \"{{ .databases.db.port }}\"\n      DB_DATABASE: \"{{ .databases.db.name }}\"\n      DB_USERNAME: \"{{ .databases.db.user }}\"\n      DB_PASSWORD: \"{{ .databases.db.password }}\"\n      STATIC_CRON_TOKEN: \"{{ .inputs.cron_token }}\"\n      MAIL_MAILER: '{{ if .inputs.smtp_host }}smtp{{ else }}log{{ end }}'\n      MAIL_HOST: \"{{ .inputs.smtp_host }}\"\n      MAIL_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      MAIL_USERNAME: \"{{ .inputs.smtp_username }}\"\n      MAIL_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      MAIL_FROM: \"{{ .inputs.smtp_from }}\"\n    secretEnv:\n      - APP_KEY\n      - DB_PASSWORD\n      - STATIC_CRON_TOKEN\n      - MAIL_PASSWORD\n    mounts:\n      - volume: upload\n        path: /var/www/html/storage/upload\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /healthcheck\n      port: 8080\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\n  - name: cron\n    image: alpine\n    tag: \"3.25\"\n    # BusyBox crond doesn't pass the environment to jobs, so the token is written into the crontab.\n    command:\n      - sh\n      - -c\n      - |\n        echo \"0 3 * * * wget -q -O- $FIREFLY_URL/api/v1/cron/$STATIC_CRON_TOKEN; echo\" | crontab -\n        exec crond -f -l 8 -L /dev/stdout\n    env:\n      FIREFLY_URL: \"http://{{ .applications.firefly.alias }}:8080\"\n      STATIC_CRON_TOKEN: \"{{ .inputs.cron_token }}\"\n    secretEnv:\n      - STATIC_CRON_TOKEN\n    resources:\n      memory: 32Mi\n    healthcheck:\n      type: none\nroutes:\n  - app: firefly\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "cron": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+              "firefly": "sha256:7dcdf25e2cbed5370c4e42ddd641835f04e30fd11818befc88a3831b08214613"
             }
           }
         }
@@ -713,6 +806,24 @@
           "version": "1.0.0",
           "digest": "sha256:c8b96ffa11bc12935cdb69fecdd613e1bd05ce4bdbcfeb17940c30364c7fc26d",
           "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: keycloak\n  displayName: Keycloak\n  version: 1.0.0\n  description: Identity and access management — OpenID Connect, OAuth 2.0 and SAML, with user federation.\n  category: Security\n  icon: https://cdn.simpleicons.org/keycloak\n  homepage: https://www.keycloak.org\n  tags: [security, sso, identity, oidc, saml, oauth]\ninputs:\n  - key: hostname\n    label: Public URL\n    help: The public base URL Keycloak is served on. It ends up in issuer URLs and every redirect.\n    type: string\n    required: true\n    pattern: \"^https?://\"\n    placeholder: https://auth.example.com\n  - key: admin_user\n    label: Admin username\n    help: Temporary admin created on first start; create a permanent account and remove it afterwards.\n    type: string\n    default: admin\n    required: true\n  - key: admin_password\n    label: Admin password\n    help: Password for the bootstrap admin. Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 24\n    required: true\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\napplications:\n  - name: keycloak\n    primary: true\n    image: quay.io/keycloak/keycloak\n    tag: \"26.7.1\"\n    # Production mode; the first boot builds the optimized server image itself.\n    command: [\"start\"]\n    ports:\n      - container: 8080\n        scheme: http\n    env:\n      KC_DB: postgres\n      KC_DB_URL_HOST: \"{{ .databases.db.host }}\"\n      KC_DB_URL_PORT: \"{{ .databases.db.port }}\"\n      KC_DB_URL_DATABASE: \"{{ .databases.db.name }}\"\n      KC_DB_USERNAME: \"{{ .databases.db.user }}\"\n      KC_DB_PASSWORD: \"{{ .databases.db.password }}\"\n\n      KC_HOSTNAME: \"{{ .inputs.hostname }}\"\n      # TLS terminates at the gateway, which forwards the original scheme/host.\n      KC_HTTP_ENABLED: \"true\"\n      KC_PROXY_HEADERS: xforwarded\n      KC_HEALTH_ENABLED: \"true\"\n\n      KC_BOOTSTRAP_ADMIN_USERNAME: \"{{ .inputs.admin_user }}\"\n      KC_BOOTSTRAP_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n    secretEnv:\n      - KC_DB_PASSWORD\n      - KC_BOOTSTRAP_ADMIN_PASSWORD\n    healthcheck:\n      type: command\n      command: \u003e-\n        exec 3\u003c\u003e/dev/tcp/127.0.0.1/9000 \u0026\u0026\n        printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' \u003e\u00263 \u0026\u0026\n        cat \u003c\u00263 | grep -q '\"UP\"'\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 5\n      startPeriodSeconds: 90\n"
+        }
+      ]
+    },
+    {
+      "name": "kimai",
+      "slug": "kimai",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bb5e1af67f382509a969f04e02efa89c6099b6b368ed2b54efe576388694c4b4",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: kimai\n  displayName: Kimai\n  version: 1.0.0\n  minMiabi: \"1.10.10\" # routes\n  description: Time tracking for freelancers and teams, with customers, projects, activities, budgets, timesheet exports and invoices.\n  category: Business\n  icon: https://github.com/kimai.png\n  homepage: https://www.kimai.org\n  tags: [time-tracking, timesheet, invoicing, projects, freelance]\ninputs:\n  - key: url\n    label: Public URL\n    help: Optional. The address Kimai is served on; a route is created when its domain belongs to this workspace.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://time.example.com\n  - key: admin_email\n    label: Admin e-mail\n    help: The super-admin account (user name admin) is created on first start.\n    type: string\n    required: true\n    pattern: \"^[^@\\\\s]+@[^@\\\\s]+$\"\n    placeholder: admin@example.com\n  - key: admin_password\n    label: Admin password\n    help: Leave blank to auto-generate. Only used on first start.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: timezone\n    label: Time zone\n    help: Default time zone for new users, e.g. Europe/Paris.\n    type: string\n    default: UTC\n  - key: mailer_dsn\n    label: Mailer DSN\n    help: Optional Symfony mailer DSN for password resets and notifications, e.g. smtp://user:pass@smtp.example.com:587.\n    type: password\n  - key: mail_from\n    label: Sender address\n    type: string\n    default: kimai@example.com\ndatabases:\n  - name: db\n    engine: mysql\n    version: \"8.4\"\n    placement: auto\nvolumes:\n  - name: data\n  - name: plugins\napplications:\n  - name: kimai\n    primary: true\n    image: kimai/kimai2\n    # The plain version tag is the Apache variant.\n    tag: \"2.77.0\"\n    ports:\n      - container: 8001\n        scheme: http\n    env:\n      DATABASE_URL: \"mysql://{{ .databases.db.user }}:{{ .databases.db.password }}@{{ .databases.db.host }}:{{ .databases.db.port }}/{{ .databases.db.name }}?charset=utf8mb4\u0026serverVersion=8.4.0\"\n      ADMINMAIL: \"{{ .inputs.admin_email }}\"\n      ADMINPASS: \"{{ .inputs.admin_password }}\"\n      TIMEZONE: '{{ default \"UTC\" .inputs.timezone }}'\n      # Gateway addresses vary by cluster, so trust the private ranges it forwards from.\n      TRUSTED_PROXIES: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16\n      MAILER_URL: '{{ default \"null://null\" .inputs.mailer_dsn }}'\n      MAILER_FROM: \"{{ .inputs.mail_from }}\"\n    secretEnv:\n      - DATABASE_URL\n      - ADMINPASS\n      - MAILER_URL\n    mounts:\n      - volume: data\n        path: /opt/kimai/var/data\n      - volume: plugins\n        path: /opt/kimai/var/plugins\n    resources:\n      memory: 768Mi\n    healthcheck:\n      type: http\n      path: /\n      port: 8001\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 5\n      startPeriodSeconds: 120\nroutes:\n  - app: kimai\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "kimai": "sha256:757118290f3b1a8434d58ceb8b7b1a00d36f94bb36288c902061f370f9c7d849"
+            }
+          }
         }
       ]
     },
@@ -1622,6 +1733,25 @@
               "admin-tools": "sha256:3543f8b37ea077e2a220e56644ddb87024ad1b4311d217de57faed0b49ef40d5",
               "server": "sha256:58396de462cc6bba5fc9590412ca1a1e7a112f2a1ae048b1db93b0ca5d8aa3a3",
               "ui": "sha256:8b80702129a0bb3966eac8a5e8b91e7a08fc39e1eb47817ad77d4a70a2049078"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "twenty",
+      "slug": "twenty",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:3daf9c2a82e26df00d23709d4a260e23be205cebd598290a36dc96cc8c1da0e5",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: twenty\n  displayName: Twenty\n  version: 1.0.0\n  minMiabi: \"1.10.36\" # entrypoint\n  description: Open-source CRM for companies, people and opportunities, with custom objects, views, workflows and an API.\n  category: Business\n  icon: https://github.com/twentyhq.png\n  homepage: https://twenty.com\n  tags: [crm, sales, customers, contacts, pipeline]\ninputs:\n  - key: url\n    label: Public URL\n    help: The address Twenty is served on. Links, invitations and the API base are built from it.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://crm.example.com\n  - key: encryption_key\n    label: Encryption key\n    help: Encrypts tokens and connected-account credentials. Leave blank to auto-generate; never change it once set.\n    type: password\n    generate: true\n    length: 48\n    required: true\n  - key: smtp_host\n    label: SMTP host\n    help: Optional. Enables invitations, password resets and e-mail verification.\n    type: string\n    placeholder: smtp.example.com\n  - key: smtp_port\n    label: SMTP port\n    type: number\n    default: \"587\"\n  - key: smtp_username\n    label: SMTP username\n    type: string\n  - key: smtp_password\n    label: SMTP password\n    type: password\n  - key: smtp_from\n    label: Sender address\n    type: string\n    default: crm@example.com\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"17-alpine\"\n    placement: auto\n  # Dedicated: BullMQ queues need their own Redis.\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\nvolumes:\n  - name: storage\nstack:\n  description: Twenty server and background worker with PostgreSQL and Redis.\napplications:\n  - name: server\n    primary: true\n    image: twentycrm/twenty\n    tag: \"v2.74.0\"\n    # The database role can lag the instance's running status, and the entrypoint's migrations exit on the first failed login.\n    entrypoint: [\"sh\", \"-c\"]\n    command:\n      - |\n        until psql \"$PG_DATABASE_URL\" -tAc \"select 1\" \u003e /dev/null 2\u003e\u00261; do\n          echo \"waiting for PostgreSQL\"\n          sleep 2\n        done\n        exec /app/entrypoint.sh node dist/main\n    ports:\n      - container: 3000\n        scheme: http\n    env: \u0026env\n      NODE_PORT: \"3000\"\n      SERVER_URL: \"{{ .inputs.url }}\"\n      PG_DATABASE_URL: \"{{ .databases.db.uri }}\"\n      REDIS_URL: \"{{ .databases.redis.uri }}\"\n      STORAGE_TYPE: local\n      ENCRYPTION_KEY: \"{{ .inputs.encryption_key }}\"\n      EMAIL_DRIVER: '{{ if .inputs.smtp_host }}smtp{{ else }}logger{{ end }}'\n      EMAIL_SMTP_HOST: \"{{ .inputs.smtp_host }}\"\n      EMAIL_SMTP_PORT: '{{ default \"587\" .inputs.smtp_port }}'\n      EMAIL_SMTP_USER: \"{{ .inputs.smtp_username }}\"\n      EMAIL_SMTP_PASSWORD: \"{{ .inputs.smtp_password }}\"\n      EMAIL_FROM_ADDRESS: \"{{ .inputs.smtp_from }}\"\n      EMAIL_FROM_NAME: Twenty\n    secretEnv: \u0026secretEnv\n      - PG_DATABASE_URL\n      - REDIS_URL\n      - ENCRYPTION_KEY\n      - EMAIL_SMTP_PASSWORD\n    mounts:\n      - volume: storage\n        path: /app/packages/twenty-server/.local-storage\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /healthz\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 180\n  - name: worker\n    image: twentycrm/twenty\n    tag: \"v2.74.0\"\n    # Apps start together; the server creates the schema on first start, so the worker waits for it.\n    command:\n      - sh\n      - -c\n      - |\n        until curl -sf \"$TWENTY_SERVER_URL/healthz\" \u003e /dev/null; do\n          echo \"waiting for the Twenty server\"\n          sleep 5\n        done\n        exec yarn worker:prod\n    env:\n      \u003c\u003c: *env\n      DISABLE_DB_MIGRATIONS: \"true\"\n      DISABLE_CRON_JOBS_REGISTRATION: \"true\"\n      TWENTY_SERVER_URL: \"http://{{ .applications.server.alias }}:3000\"\n    secretEnv: *secretEnv\n    mounts:\n      - volume: storage\n        path: /app/packages/twenty-server/.local-storage\n    resources:\n      memory: 1Gi\n    healthcheck:\n      # The worker serves no HTTP; its liveness is the queue draining.\n      type: none\nroutes:\n  - app: server\n    host: \"{{ .inputs.url }}\"\n",
+          "release": {
+            "released": "2026-12-21",
+            "images": {
+              "server": "sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170",
+              "worker": "sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170"
             }
           }
         }
