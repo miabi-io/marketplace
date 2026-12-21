@@ -20,6 +20,9 @@ export interface Listing {
   author?: Author
   source: Source
   featured?: boolean
+  verified?: boolean
+  installs?: number
+  active?: number
   version: string
   versions: string[]
   applications: number

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Listing } from '@/api/types'
-import { hueOf, isURL, monogram, provision, relativeDay, shortDate } from '@/utils/format'
+import AppIcon from './AppIcon.vue'
+import { compactCount, hueOf, isURL, monogram, provision, relativeDay, shortDate } from '@/utils/format'
 
 const props = defineProps<{ item: Listing }>()
 
@@ -35,6 +36,11 @@ const summary = computed(() => provision(props.item))
       </span>
       <div class="head-badges">
         <span
+          v-if="item.verified"
+          class="badge badge-verified"
+          title="Published by the upstream project"
+        ><AppIcon name="shield" />verified</span>
+        <span
           v-if="item.deprecated"
           class="badge badge-warning"
         >deprecated</span>
@@ -52,7 +58,12 @@ const summary = computed(() => provision(props.item))
       <span class="provision">{{ summary }}</span>
       <span class="version">
         <span
-          v-if="item.updated"
+          v-if="item.installs"
+          class="installs"
+          :title="`${item.installs.toLocaleString()} installs, ${(item.active ?? 0).toLocaleString()} active`"
+        >{{ compactCount(item.installs) }} installs · </span>
+        <span
+          v-else-if="item.updated"
           class="updated"
           :title="`Updated ${shortDate(item.updated)}`"
         >{{ relativeDay(item.updated) }} · </span>v{{ item.version }}
@@ -133,7 +144,8 @@ const summary = computed(() => provision(props.item))
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.updated {
+.updated,
+.installs {
   color: var(--text-muted);
 }
 </style>

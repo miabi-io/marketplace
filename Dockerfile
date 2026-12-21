@@ -30,9 +30,12 @@ LABEL org.opencontainers.image.title="Miabi Marketplace" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.source="https://github.com/miabi-io/marketplace" \
       org.opencontainers.image.licenses="Apache-2.0"
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates && mkdir -p /data
 COPY --from=build /out/marketplace /usr/local/bin/marketplace
 ENV MARKETPLACE_PORT=8088
+# Template usage reports; mount a volume here or the counts reset with the container.
+ENV MARKETPLACE_DB_PATH=/data/marketplace.db
+VOLUME ["/data"]
 
 ENV MARKETPLACE_BASE_URL=https://marketplace.miabi.io
 EXPOSE 8088

@@ -205,7 +205,7 @@ func (s *Server) Template(c *okapi.Context) error {
 			NoIndex:     true,
 		})
 	}
-	l := t.Listing()
+	l := s.cat.Listing(t)
 	m := t.Installable().Manifest
 	url := s.templateURL(t.Name)
 	desc := clamp(strings.TrimSpace(l.Description), descMax)

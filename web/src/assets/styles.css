@@ -214,6 +214,14 @@ img {
   color: var(--text-secondary);
   border-color: var(--border-primary);
 }
+.badge-verified {
+  background: color-mix(in srgb, var(--success-500) 10%, transparent);
+  color: var(--success-600);
+  border-color: color-mix(in srgb, var(--success-500) 35%, transparent);
+}
+[data-theme='dark'] .badge-verified {
+  color: var(--success-500);
+}
 .badge-warning {
   background: var(--warning-50);
   color: var(--warning-700);

@@ -34,6 +34,7 @@ watch(() => [store.q, store.source, store.category, store.tag, store.sort, store
 
 const sortOptions = [
   { value: '', label: 'Featured' },
+  { value: 'popularity', label: 'Most installed' },
   { value: 'updated', label: 'Recently updated' },
   { value: 'name', label: 'Name' },
 ]

@@ -23,25 +23,44 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync/atomic"
 
 	"github.com/jkaninda/okapi"
 	marketplace "github.com/miabi-io/marketplace"
 	"github.com/miabi-io/marketplace/internal/buildinfo"
 	"github.com/miabi-io/marketplace/internal/catalog"
+	"github.com/miabi-io/marketplace/internal/usage"
 	"github.com/miabi-io/marketplace/manifest"
 )
 
 // Handlers serves the API over a loaded catalog.
-type Handlers struct{ cat *catalog.Catalog }
+type Handlers struct {
+	cat   *catalog.Catalog
+	usage *usage.Service
+}
 
-func Register(app *okapi.Okapi, cat *catalog.Catalog) {
-	h := &Handlers{cat: cat}
+// Register serves the API; a nil usage turns the telemetry endpoint off.
+func Register(app *okapi.Okapi, cat *catalog.Catalog, u *usage.Service) {
+	h := &Handlers{cat: cat, usage: u}
+	registerUsage(app, h)
 
-	app.Get("/v1/export", h.Export,
-		okapi.DocSummary("Export the full catalog bundle"),
-		okapi.Description("The full bundle (index + every version's manifest, inline) — Miabi's primary sync call. Bare JSON (no envelope); ETag-conditional, returns 304 when If-None-Match matches."),
+	app.Get("/v1/catalog", okapi.H(h.Catalog),
+		okapi.DocSummary("List every template"),
+		okapi.Description("Every template with its listing fields, install counts and all versions (digest, release info, manifest URL), without manifest bodies. The sync call for clients: fetch only the manifests whose digest you don't hold. Bare JSON (no envelope); ETag-conditional, returns 304 when If-None-Match matches."),
 		okapi.Tag("catalog"),
 		okapi.DocResponseHeader("ETag", "string", "Catalog digest; echo back as If-None-Match for a conditional GET."),
+		okapi.DocResponse(http.StatusOK, &catalog.Document{}),
+		okapi.DocResponse(http.StatusNotModified, nil),
+	).WithInput(&CatalogRequest{})
+
+	app.Get("/v1/export", h.Export,
+		okapi.DocSummary("Export the full catalog bundle (deprecated)"),
+		okapi.Description("Deprecated: use GET /v1/catalog and fetch manifests per version. The full bundle (every version's manifest, inline). Kept for Miabi releases that sync from it. Bare JSON; ETag-conditional."),
+		okapi.Tag("catalog"),
+		okapi.Deprecated(),
+		okapi.DocResponseHeader("ETag", "string", "Catalog digest; echo back as If-None-Match for a conditional GET."),
+		okapi.DocResponseHeader("Deprecation", "string", "RFC 9745 deprecation date."),
+		okapi.DocResponseHeader("Link", "string", "The successor endpoint, rel=\"successor-version\"."),
 		okapi.DocResponse(http.StatusOK, &catalog.Bundle{}),
 		okapi.DocResponse(http.StatusNotModified, nil),
 	)
@@ -126,8 +145,29 @@ func Register(app *okapi.Okapi, cat *catalog.Catalog) {
 	)
 }
 
+// CatalogRequest narrows the catalog listing.
+type CatalogRequest struct {
+	Source string `query:"source" enum:"official,community" description:"Only templates from this source."`
+}
+
+// Catalog returns bare JSON like Export so sync clients decode it directly; one ETag covers every filter.
+func (h *Handlers) Catalog(c *okapi.Context, in *CatalogRequest) error {
+	if h.notModified(c, h.cat.DocumentETag()) {
+		return c.String(http.StatusNotModified, "")
+	}
+	return c.JSON(http.StatusOK, h.cat.Document(in.Source))
+}
+
+// exportDeprecatedAt is 2026-12-21 as RFC 9745's @epoch form.
+const exportDeprecatedAt = "@1797811200"
+
+var exportRequests atomic.Int64
+
 // Export returns the full bundle as bare JSON (no envelope) so the consumer decodes it directly.
 func (h *Handlers) Export(c *okapi.Context) error {
+	exportRequests.Add(1)
+	c.SetHeader("Deprecation", exportDeprecatedAt)
+	c.SetHeader("Link", `</v1/catalog>; rel="successor-version"`)
 	if h.notModified(c, h.cat.ETag()) {
 		return c.String(http.StatusNotModified, "")
 	}
@@ -147,7 +187,7 @@ type ListTemplatesRequest struct {
 	Source            string `query:"source" enum:"official,community" description:"Filter by source."`
 	Category          string `query:"category" description:"Filter by category name."`
 	Tag               string `query:"tag" description:"Filter by tag."`
-	Sort              string `query:"sort" enum:"name,updated,popularity" description:"Sort order (popularity falls back to name today)."`
+	Sort              string `query:"sort" enum:"name,updated,popularity" description:"Sort order; popularity ranks by active installs, then all-time installs."`
 	IncludeDeprecated bool   `query:"include_deprecated" description:"Also list deprecated templates (hidden by default)."`
 	Page              int    `query:"page" default:"1" description:"1-based page number."`
 	PerPage           int    `query:"per_page" default:"24" description:"Items per page (max 100; larger values are clamped)."`
@@ -186,7 +226,7 @@ func (h *Handlers) GetTemplate(c *okapi.Context, in *TemplateRequest) error {
 	if !vok {
 		return fail(c, http.StatusNotFound, "VERSION_NOT_FOUND", "template version not found")
 	}
-	return ok(c, detailOf(t, ver))
+	return ok(c, detailOf(h.cat, t, ver))
 }
 
 // VersionRequest identifies a specific template version by name + version path.
@@ -251,6 +291,11 @@ func (h *Handlers) Schema(c *okapi.Context) error {
 }
 
 func (h *Handlers) Health(c *okapi.Context) error {
+	if h.usage != nil {
+		if err := h.usage.Ping(c.Request().Context()); err != nil {
+			return c.JSON(http.StatusServiceUnavailable, HealthResponse{Status: "usage database unavailable"})
+		}
+	}
 	return c.JSON(http.StatusOK, HealthResponse{Status: "ok"})
 }
 
@@ -286,6 +331,12 @@ func (h *Handlers) Metrics(c *okapi.Context) error {
 	b.WriteString("# HELP marketplace_versions_total Number of published template versions.\n")
 	b.WriteString("# TYPE marketplace_versions_total gauge\n")
 	fmt.Fprintf(&b, "marketplace_versions_total %d\n", versions)
+	b.WriteString("# HELP marketplace_export_requests_total Requests to the deprecated /v1/export, to judge when it can be removed.\n")
+	b.WriteString("# TYPE marketplace_export_requests_total counter\n")
+	fmt.Fprintf(&b, "marketplace_export_requests_total %d\n", exportRequests.Load())
+	if h.usage != nil {
+		h.usage.WriteMetrics(&b)
+	}
 	c.SetHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	return c.String(http.StatusOK, b.String())
 }
@@ -333,7 +384,7 @@ type VersionDetail struct {
 	Release  *catalog.Release  `json:"release,omitempty"`
 }
 
-func detailOf(t *catalog.Template, ver catalog.Version) Detail {
+func detailOf(cat *catalog.Catalog, t *catalog.Template, ver catalog.Version) Detail {
 	refs := make([]VersionRef, 0, len(t.Versions))
 	for _, v := range t.Versions {
 		imgs := make([]VersionImage, 0, len(v.Manifest.Applications))
@@ -343,7 +394,7 @@ func detailOf(t *catalog.Template, ver catalog.Version) Detail {
 		refs = append(refs, VersionRef{Version: v.Version, Digest: v.Digest, Release: v.Release, Images: imgs})
 	}
 	return Detail{
-		Entry:    t.Listing(),
+		Entry:    cat.Listing(t),
 		Source:   t.Source,
 		Featured: t.Meta.Featured,
 		Meta:     t.Meta,

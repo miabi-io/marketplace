@@ -14,6 +14,12 @@ export function provision(l: Pick<Listing, 'applications' | 'databases' | 'volum
   return parts.length ? parts.join(' · ') : 'no dependencies'
 }
 
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+
+export function compactCount(n: number): string {
+  return compact.format(n)
+}
+
 export function isURL(s?: string): boolean {
   return !!s && (s.startsWith('http://') || s.startsWith('https://'))
 }

@@ -64,6 +64,45 @@ func (c *Catalog) Bundle() Bundle {
 	return b
 }
 
+// Document is the GET /v1/catalog document: every template and version without manifest bodies, which are fetched per digest.
+type Document struct {
+	ETag      string             `json:"etag"`
+	Templates []DocumentTemplate `json:"templates"`
+}
+
+type DocumentTemplate struct {
+	Listing
+	Installable string            `json:"installable"`
+	Releases    []DocumentVersion `json:"releases"`
+}
+
+type DocumentVersion struct {
+	Version     string   `json:"version"`
+	Digest      string   `json:"digest"`
+	ManifestURL string   `json:"manifest_url"`
+	Release     *Release `json:"release,omitempty"`
+}
+
+// Document builds the catalog listing; an empty source lists both.
+func (c *Catalog) Document(source string) Document {
+	d := Document{ETag: c.DocumentETag(), Templates: make([]DocumentTemplate, 0, len(c.templates))}
+	for i := range c.templates {
+		t := &c.templates[i]
+		if source != "" && t.Source != source {
+			continue
+		}
+		dt := DocumentTemplate{Listing: c.Listing(t), Installable: t.Installable().Version,
+			Releases: make([]DocumentVersion, 0, len(t.Versions))}
+		dt.Freshness = nil // the ETag does not cover the weekly freshness report, so a 304 would serve it stale
+		for _, v := range t.Versions {
+			dt.Releases = append(dt.Releases, DocumentVersion{Version: v.Version, Digest: v.Digest,
+				ManifestURL: "/v1/templates/" + t.Name + "/versions/" + v.Version + "/manifest", Release: v.Release})
+		}
+		d.Templates = append(d.Templates, dt)
+	}
+	return d
+}
+
 // Index is the GET /v1/index document: versions and digests without manifests, for cheap freshness checks.
 type Index struct {
 	ETag        string          `json:"etag"`
@@ -117,6 +156,9 @@ type Listing struct {
 	Author          *manifest.Author   `json:"author,omitempty"`
 	Source          string             `json:"source"`
 	Featured        bool               `json:"featured,omitempty"`
+	Verified        bool               `json:"verified,omitempty"`
+	Installs        int64              `json:"installs,omitempty"`
+	Active          int64              `json:"active,omitempty"`
 	Version         string             `json:"version"`
 	Versions        []string           `json:"versions"`
 	Applications    int                `json:"applications"`
@@ -142,7 +184,7 @@ func (t *Template) Listing() Listing {
 		Name: t.Name, Slug: t.Name, DisplayName: m.Metadata.DisplayName, Description: m.Metadata.Description,
 		Category: m.Metadata.Category, Icon: m.Metadata.Icon, Tags: m.Metadata.Tags,
 		Homepage: m.Metadata.Homepage, Author: m.Metadata.Author, Source: t.Source,
-		Featured: t.Meta.Featured, Version: m.Metadata.Version, Versions: vers,
+		Featured: t.Meta.Featured, Verified: t.Meta.Verified, Version: m.Metadata.Version, Versions: vers,
 		Applications: len(m.Applications), Databases: len(m.Databases), Volumes: len(m.Volumes),
 		Configs: len(m.Configs),
 		DBOnly:  m.IsDatabaseOnly(),
@@ -182,7 +224,7 @@ type Query struct {
 	Source   string
 	Category string
 	Tag      string
-	Sort     string // name | updated | popularity (popularity falls back to name today)
+	Sort     string // name | updated | popularity (active installs, then all-time installs)
 	// IncludeDeprecated lists retired templates too; the storefront hides them by default.
 	IncludeDeprecated bool
 	Page              int
@@ -212,14 +254,15 @@ func (c *Catalog) Search(q Query) Page {
 	needle := strings.ToLower(strings.TrimSpace(q.Q))
 
 	var matched []Listing
-	for _, t := range c.templates {
+	for i := range c.templates {
+		t := &c.templates[i]
 		if q.Source != "" && t.Source != q.Source {
 			continue
 		}
 		if t.Meta.Deprecated && !q.IncludeDeprecated {
 			continue
 		}
-		l := t.Listing()
+		l := c.Listing(t)
 		if q.Category != "" && !strings.EqualFold(l.Category, q.Category) {
 			continue
 		}
@@ -237,6 +280,14 @@ func (c *Catalog) Search(q Query) Page {
 	case "name":
 	case "updated":
 		sort.SliceStable(matched, func(i, j int) bool { return matched[i].Updated > matched[j].Updated })
+	case "popularity":
+		sort.SliceStable(matched, func(i, j int) bool {
+			a, b := matched[i], matched[j]
+			if a.Active != b.Active {
+				return a.Active > b.Active
+			}
+			return a.Installs > b.Installs
+		})
 	default:
 		sort.SliceStable(matched, func(i, j int) bool { return matched[i].Featured && !matched[j].Featured })
 	}

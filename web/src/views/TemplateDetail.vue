@@ -163,6 +163,11 @@ const absoluteManifestURL = computed(() =>
                 :class="entry.source === 'community' ? 'badge-community' : 'badge-official'"
               >{{ entry.source }}</span>
               <span
+                v-if="entry.verified"
+                class="badge badge-verified"
+                title="Published by the upstream project"
+              ><AppIcon name="shield" />verified</span>
+              <span
                 v-if="entry.category"
                 class="badge badge-neutral"
               >{{ entry.category }}</span>
@@ -173,9 +178,10 @@ const absoluteManifestURL = computed(() =>
               >deprecated</span>
             </div>
             <p
-              v-if="entry.updated || freshnessHint"
+              v-if="entry.updated || freshnessHint || entry.installs"
               class="meta-line"
             >
+              <span v-if="entry.installs">{{ entry.installs.toLocaleString() }} installs · {{ (entry.active ?? 0).toLocaleString() }} active</span>
               <span v-if="entry.updated">Last updated {{ shortDate(entry.updated) }}</span>
               <span
                 v-if="freshnessHint"

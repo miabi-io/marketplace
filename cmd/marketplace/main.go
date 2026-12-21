@@ -19,6 +19,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,6 +35,7 @@ import (
 	"github.com/miabi-io/marketplace/internal/buildinfo"
 	"github.com/miabi-io/marketplace/internal/catalog"
 	"github.com/miabi-io/marketplace/internal/seo"
+	"github.com/miabi-io/marketplace/internal/usage"
 	"github.com/miabi-io/marketplace/internal/web"
 )
 
@@ -99,6 +101,20 @@ func main() {
 		Bool("keep", "", false, "Leave the install in place for inspection").
 		Bool("insecure", "", false, "Skip TLS verification (test servers with private CAs)").
 		Duration("timeout", "", 20*time.Minute, "Per-template timeout")
+	cli.Command("submit", "Turn a template submission issue into catalog files", func(cmd *okapicli.Command) error {
+		now := time.Now().UTC()
+		return submit(submitOptions{
+			bodyPath: cmd.GetString("body"),
+			author:   cmd.GetString("author"),
+			tier:     cmd.GetString("tier"),
+			today:    now.Format(time.DateOnly),
+			root:     ".",
+			now:      now,
+		}, cmd.GetString("result"))
+	}).String("body", "", "", "File holding the issue body").
+		String("author", "", "", "GitHub login of the submitter").
+		String("tier", "", tierAuto, "auto, official or community").
+		String("result", "", "", "Write the JSON result here instead of stdout")
 	cli.Command("version", "Print the build version", func(*okapicli.Command) error {
 		fmt.Printf("marketplace %s (commit %s, built %s)\n", buildinfo.Version, buildinfo.CommitID, buildinfo.BuildDate)
 		return nil
@@ -121,8 +137,22 @@ func serve(cli *okapicli.CLI) error {
 			port = p
 		}
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var usageSvc *usage.Service
+	if path := strings.TrimSpace(os.Getenv("MARKETPLACE_DB_PATH")); path != "" {
+		store, err := usage.Open(path)
+		if err != nil {
+			return err
+		}
+		defer store.Close()
+		usageSvc = usage.NewService(store, path+".bak")
+		go usageSvc.Run(ctx, cat, 15*time.Minute)
+	}
 	app := cli.Okapi()
 	app.WithPort(port)
+	// The rate limiter keys on the client address, so only proxies we run may name it in X-Forwarded-For.
+	app.WithTrustedProxies(trustedProxies()...)
 	app.WithErrorHandler(api.ErrorHandler())
 	app.WithOpenAPIDocs(okapi.OpenAPI{
 		Title:       "Miabi Marketplace API",
@@ -136,7 +166,7 @@ func serve(cli *okapicli.CLI) error {
 		},
 		UI: okapi.ScalarUI,
 	})
-	api.Register(app, cat)
+	api.Register(app, cat, usageSvc)
 	// Registered before the file server so these paths reach the SEO handlers.
 	seo.Register(app, cat, os.Getenv("MARKETPLACE_BASE_URL"))
 	// Registered last so every API route keeps precedence; unmatched paths fall back to index.html.
@@ -151,6 +181,22 @@ func serve(cli *okapicli.CLI) error {
 			logger.Info("marketplace ready", "version", buildinfo.Version, "templates", len(cat.Templates()), "port", port, "docs", "/docs")
 		},
 	})
+}
+
+var privateRanges = []string{"127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7"}
+
+func trustedProxies() []string {
+	v := strings.TrimSpace(os.Getenv("MARKETPLACE_TRUSTED_PROXIES"))
+	if v == "" {
+		return privateRanges
+	}
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // generatedAt is omitted so the output is deterministic and CI can diff it for drift.
