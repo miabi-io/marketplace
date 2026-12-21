@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turns a "Submit a template" issue into a pull request and reports the outcome on the issue; run from the repository root on main.
+# Turns a "Submit a template" issue into a branch for review and reports the outcome on the issue; run from the repository root on main.
 set -euo pipefail
 
 base="${BASE_BRANCH:-main}"
@@ -104,24 +104,25 @@ Edits to the issue rebuild this branch. To change the tier, label the issue \`ti
 
 Closes #${number}"
 
-pr=$(GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh pr list --repo "$repo" --head "$branch" --state open --json url --jq '.[0].url // empty')
-if [[ -n "$pr" ]]; then
-  GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh pr edit "$pr" --repo "$repo" --title "$title" --body "$body" >/dev/null
-else
-  pr=$(GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh pr create --repo "$repo" --base "$base" --head "$branch" --title "$title" --body "$body")
-fi
+pr=$(gh pr list --repo "$repo" --head "$branch" --state open --json url --jq '.[0].url // empty')
+open_pr="https://github.com/${repo}/compare/${base}...${branch}?expand=1&title=$(jq -rn --arg v "$title" '$v|@uri')&body=$(jq -rn --arg v "$body" '$v|@uri')"
 
 {
   echo "$marker"
   echo "### ✅ Template submission accepted for review"
   echo
-  echo "Pull request: ${pr}"
+  echo "Branch: \`${branch}\`"
+  if [[ -n "$pr" ]]; then
+    echo "Pull request: ${pr}"
+  else
+    echo "A maintainer [opens the pull request](${open_pr})."
+  fi
   echo
   echo "- \`${name}\` ${version} goes to \`${dir}\`."
   echo "- Tier **${source}**: ${reason}."
   [[ -n "$notes" ]] && echo "$notes"
   echo
-  echo "A maintainer reviews the pull request. Edit this issue to change the template, and the pull request updates."
+  echo "Edit this issue to change the template, and the branch is rebuilt."
 } >"$report"
 post_report
 git switch -q "$base"

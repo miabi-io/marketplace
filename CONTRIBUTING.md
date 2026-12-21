@@ -15,10 +15,11 @@ clone the repo, lay out folders or regenerate the index.
    issue. Paste the manifest, describe the application and link its upstream
    repository.
 3. A bot validates the manifest, checks that every image resolves, pins the
-   image digests and opens a pull request. It posts the result on the issue. If
-   something fails, edit the issue and the bot runs again. Edits after the pull
-   request is open update the pull request.
-4. A maintainer reviews and merges it. Merging closes the issue.
+   image digests and pushes the result to a `submission/issue-<n>` branch. It
+   posts the result on the issue. If something fails, edit the issue and the bot
+   runs again. Every edit rebuilds the branch.
+4. A maintainer opens the pull request from that branch, reviews and merges it.
+   Merging closes the issue.
 
 Pull requests from forks that change `official/` or `community/` fail CI and
 point to the issue form.
@@ -50,11 +51,12 @@ For a new upstream release, open an
 issue instead of pasting the manifest: name the template, list the new tags as
 `app=tag` (or leave them empty for the newest tag within each image's major),
 and describe what changed. A bot runs `bump`, which pins the digests, writes the
-release notes and keeps the newest 5 versions, then opens a pull request and
-posts the result on the issue. A tag that does not exist, or is older than the
+release notes and keeps the newest 5 versions, then pushes an
+`update/issue-<n>` branch and posts the result on the issue. A maintainer opens
+the pull request. A tag that does not exist, or is older than the
 current one, is rejected. Tick **Breaking change** when installs need manual
-steps; it also allows a new major image version and opens the pull request as a
-draft.
+steps; it also allows a new major image version, and the bot asks for the pull
+request to be opened as a draft.
 
 Something wrong with a template? Open a
 [**Report a broken template**](https://github.com/miabi-io/marketplace/issues/new?template=report-template-bug.yml)
@@ -221,7 +223,8 @@ so it waits for a maintainer's approval. It needs the `MIABI_E2E_URL`,
 `MIABI_E2E_WORKSPACE` (a dedicated workspace ID) and `MIABI_E2E_DOMAIN`
 secrets, and is skipped without them.
 Set `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` to lift Docker Hub's anonymous rate
-limit, and `BUMP_TOKEN` (a PAT or app token) so bump PRs trigger CI.
+limit, and `BUMP_TOKEN` (a PAT or app token) so the weekly bump PRs trigger CI.
+The issue workflows only push branches, so they need no extra token.
 
 ## Safety
 

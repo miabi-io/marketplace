@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for contributing! When you submit this issue, a bot checks the template and opens a pull request for it.
-        It posts the result here. If something is wrong, **edit this issue** and the bot runs again.
+        Thanks for contributing! When you submit this issue, a bot checks the template, pushes it to a branch and posts the result here.
+        A maintainer then opens the pull request. If something is wrong, **edit this issue** and the bot runs again.
 
         - **New template:** an established upstream project (500+ GitHub stars, first release over a year ago, a release in the last 12 months) goes to `official/`. Anything else goes to `community/`. A maintainer can change the tier.
         - **New version of an existing template:** paste the full manifest with a higher `metadata.version`. The tier stays the same.

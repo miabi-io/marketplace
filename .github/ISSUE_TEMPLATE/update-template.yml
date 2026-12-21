@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        When you submit this issue, a bot creates the new template version and opens a pull request for it. It posts the result here. If something is wrong, **edit this issue** and the bot runs again.
+        When you submit this issue, a bot creates the new template version on a branch and posts the result here. A maintainer then opens the pull request. If something is wrong, **edit this issue** and the bot runs again.
 
         This form changes image tags only. To change anything else in a template (environment, ports, volumes), use **Submit a template** with the full manifest.
   - type: input
