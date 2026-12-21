@@ -68,6 +68,14 @@ func Compare(current string, tags []string) Candidates {
 	return c
 }
 
+// Older reports whether candidate is a lower version than current; tags of different shapes or without order never are.
+func Older(current, candidate string) bool {
+	if shapeOf(current) != shapeOf(candidate) || len(numbers(current)) == 0 || commitRe.MatchString(current) {
+		return false
+	}
+	return less(numbers(candidate), numbers(current))
+}
+
 func shapeOf(t string) string { return digitsRe.ReplaceAllString(t, "N") }
 
 func numbers(t string) []int {

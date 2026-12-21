@@ -60,3 +60,22 @@ func TestSplit(t *testing.T) {
 		}
 	}
 }
+
+func TestOlder(t *testing.T) {
+	cases := []struct {
+		current, candidate string
+		want               bool
+	}{
+		{"0.23.0", "0.22.0", true},
+		{"0.23.0", "0.24.0", false},
+		{"17-alpine", "16-alpine", true},
+		{"17-alpine", "16", false},
+		{"latest", "1.0.0", false},
+		{"4511a22", "1111111", false},
+	}
+	for _, c := range cases {
+		if got := Older(c.current, c.candidate); got != c.want {
+			t.Errorf("Older(%q, %q) = %v, want %v", c.current, c.candidate, got, c.want)
+		}
+	}
+}
