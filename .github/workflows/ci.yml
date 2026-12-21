@@ -91,6 +91,8 @@ jobs:
   e2e:
     if: github.event_name == 'pull_request'
     needs: validate
+    # Bot PRs from issue forms run on this repo's branches with secrets, so a maintainer approves before untrusted images run.
+    environment: e2e
     runs-on: ubuntu-latest
     env:
       MIABI_E2E_URL: ${{ secrets.MIABI_E2E_URL }}

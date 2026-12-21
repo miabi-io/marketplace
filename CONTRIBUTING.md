@@ -133,14 +133,6 @@ shipping one in the repo. A mount sets **exactly one** of `volume` or `config`;
 object at 500 KB. An issue body holds at most 65,536 characters, which bounds a
 submitted manifest.
 
-## For maintainers
-
-- Every path is owned by `@jkaninda` in `CODEOWNERS`. Enable the `main` ruleset
-  with **Require review from Code Owners** to enforce it.
-- The issue form applies the `template-submission` label, which must exist for
-  the bot to run. Create `tier:official` and `tier:community` too.
-- Set `BUMP_TOKEN` (a PAT or app token) so submission and bump pull requests
-  trigger CI. With the default token they don't.
 - Maintainers can still push template changes on a branch in this repo; the
   issue-form rule applies to forks.
 
@@ -223,9 +215,11 @@ refuses new installs; existing installs keep running and can still upgrade.
 | `make check-images [ARGS=--strict]` | Every installable image still resolves in its registry; reports tags that moved off their pinned digest. |
 | `make e2e T="<names>" ARGS=--upgrade` | Imports the templates into a live Miabi, installs (and upgrades from the previous version), waits for every app to run, then cleans up. |
 
-CI runs all three on pull requests. The e2e job needs the `MIABI_E2E_URL`,
-`MIABI_E2E_TOKEN` (an account API token), `MIABI_E2E_WORKSPACE` (a dedicated
-workspace ID) and `MIABI_E2E_DOMAIN` secrets, and is skipped without them.
+CI runs all three on pull requests. The e2e job runs in the `e2e` environment,
+so it waits for a maintainer's approval. It needs the `MIABI_E2E_URL`,
+`MIABI_E2E_TOKEN` (an API key limited to the test workspace),
+`MIABI_E2E_WORKSPACE` (a dedicated workspace ID) and `MIABI_E2E_DOMAIN`
+secrets, and is skipped without them.
 Set `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` to lift Docker Hub's anonymous rate
 limit, and `BUMP_TOKEN` (a PAT or app token) so bump PRs trigger CI.
 
