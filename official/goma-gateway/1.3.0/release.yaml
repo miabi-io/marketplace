@@ -1,0 +1,6 @@
+released: "2026-12-21"
+notes: |
+  Image updates:
+  - `goma-gateway`: `jkaninda/goma-gateway` 1.2.0 → 1.2.4
+images:
+  goma-gateway: sha256:ad250d7838a43397fd5050340f9bff99920d379d37e904103800e35ecb8b4f7c
