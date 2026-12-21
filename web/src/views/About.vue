@@ -15,7 +15,7 @@ const links = [
   { label: 'Source repository', icon: 'github', href: repoUrl },
   { label: 'Contributing guide', icon: 'source-branch', href: contributingUrl },
   { label: 'API reference', icon: 'api', href: '/docs' },
-  { label: 'Catalog export', icon: 'download', href: '/v1/export' },
+  { label: 'Catalog API', icon: 'download', href: '/v1/catalog' },
   { label: 'Report an issue', icon: 'bug', href: `${repoUrl}/issues` },
   { label: 'Miabi documentation', icon: 'book', href: 'https://docs.miabi.io' },
 ]

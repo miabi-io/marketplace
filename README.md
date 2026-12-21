@@ -5,20 +5,22 @@ The standalone registry + storefront that serves **official and community**
 is the *producer* side of the marketplace; Miabi is the *consumer* (it syncs the
 catalog into a local cache and serves it in the console).
 
-- **Stateless**: git is the database. Templates under `official/` + `community/`
-  are embedded at build time; merging to `main` regenerates the catalog so it
-  always matches the repo.
+- **Git is the catalog**: templates under `official/` + `community/` are
+  embedded at build time; merging to `main` regenerates the catalog so it always
+  matches the repo. An optional SQLite file holds only usage reports (see
+  [Install counts](#install-counts)).
 - **Two ways to consume it** — Miabi works with either:
-  - **Hosted (recommended):** point `MIABI_MARKETPLACE_URL` at
-    `https://marketplace.miabi.io` — the live API + storefront, updated on every
-    merge to `main`, ETag/304-capable. Nothing to host, and you get the
-    storefront and `/docs` alongside the bundle.
+  - **Hosted (recommended, Miabi's default):** `https://marketplace.miabi.io` —
+    the live API + storefront, updated on every merge to `main`,
+    ETag/304-capable. Nothing to host or configure.
   - **Static or self-hosted:** CI also commits `export.json` (the full bundle),
     so you can sync straight from git — e.g.
     `https://cdn.jsdelivr.net/gh/miabi-io/marketplace@main/export.json` — or run
-    the Okapi service below on your own domain and point
-    `MIABI_MARKETPLACE_URL` at its base URL. Useful for air-gapped installs and
-    private forks.
+    the Okapi service below on your own domain. Set either URL under **Admin →
+    Marketplace → Settings** in Miabi, or with `MIABI_MARKETPLACE_URL`. Useful
+    for private forks and internal mirrors.
+  - **Off:** `MIABI_MARKETPLACE_ENABLED=false` leaves Miabi with its embedded
+    templates only, for air-gapped installs.
 
 ## Repository layout
 
@@ -27,7 +29,7 @@ official/<name>/<version>/template.yaml   curated, CODEOWNERS-protected (source 
 official/<name>/<version>/release.yaml    optional release notes, upgrade rules and pinned image digests
 official/<name>/metadata.yaml             optional storefront metadata (featured, screenshots, …)
 official/<name>/README.md                 optional long description (detail page)
-community/<name>/...                      contributed, same shape; open PRs
+community/<name>/...                      contributed, same shape; submitted through the issue form
 export.json                               GENERATED full bundle (every manifest inline) — what /v1/export serves, also syncable from git
 registry/index.json                       GENERATED lightweight machine index (CI checks for drift)
 registry/freshness.json                   GENERATED weekly upstream-tag report, embedded for the storefront
@@ -47,9 +49,16 @@ storefront and console) and a `metadata.version`.
 ## API
 
 The service mirrors the Miabi/Posta stack (Go + Okapi, `{success,data,error}`
-envelope on client routes). Machine routes (`/v1/export`, `/v1/index`) return
-their raw document so a consumer can decode it directly; `/v1/export` is Miabi's
-primary sync call.
+envelope on client routes). Machine routes (`/v1/catalog`, `/v1/index`,
+`/v1/export`) return their raw document so a consumer can decode it directly.
+
+`/v1/catalog` lists every template and version with digests and release info,
+but not the manifests. A client fetches only the manifests whose digest it
+doesn't hold, from each version's `manifest_url`. `/v1/export` (every manifest
+inline) is deprecated: it answers with `Deprecation` and `Link:
+</v1/catalog>; rel="successor-version"` headers and stays for Miabi releases
+that sync from it. `/metrics` counts its requests
+(`marketplace_export_requests_total`) to show when it can go.
 
 The full reference — every route, parameters, and schemas — is served live and
 interactive:
@@ -112,21 +121,57 @@ upgrade rules, deprecation and the CI checks.
 
 ## How Miabi consumes it
 
-Miabi does a conditional GET (ETag) of the bundle — this service's `/v1/export`
-or a static `export.json` — caches it in Redis, and merges it with its embedded
+Miabi does a conditional GET (ETag) of `/v1/catalog` every 15 minutes, fetches
+only the manifests it does not already hold, and falls back to `/v1/export` on a
+server without the catalog route. A static `export.json` URL is fetched as-is.
+It caches the result in Redis and merges it with its embedded
 official floor and per-workspace custom imports, serving Official / Community /
 Custom tabs locally (search + pagination are done client-side, so no server
 round-trips are needed).
 
-Set `MIABI_MARKETPLACE_URL` to enable the sync; empty means embedded-only
-(air-gapped). The recommended value is the hosted registry:
+Miabi syncs from the hosted registry by default. A platform admin can point it
+at a fork or an internal mirror under **Admin → Marketplace → Settings**
+(Enterprise), or pin it with `MIABI_MARKETPLACE_URL`. A server base URL and a
+static `export.json` URL are both accepted. `MIABI_MARKETPLACE_ENABLED=false`
+turns the sync off (embedded-only, air-gapped).
 
-```sh
-MIABI_MARKETPLACE_URL=https://marketplace.miabi.io
-```
+## Install counts
 
-A server base URL and a static `export.json` URL are both accepted, so a fork or
-an internal mirror drops in the same way.
+Miabi servers that send [anonymous telemetry](https://docs.miabi.io/docs/operations/telemetry)
+report once a day, to `POST /v1/telemetry/templates`, how many installs of each
+public template exist (`active`) and how many were ever made (`installs`). The
+service keeps the reports in SQLite at `MARKETPLACE_DB_PATH` (the image sets
+`/data/marketplace.db`; mount a volume at `/data`) and every 15 minutes publishes
+the sums into listings, `/v1/catalog` and the `popularity` sort. Templates stay in
+git; the database holds usage only, so losing it resets the counts and nothing else.
+Unset `MARKETPLACE_DB_PATH` to run without it: the endpoint answers 503 and
+listings carry no counts.
+
+What gets published:
+
+- a template appears once **3 installations** report it, each seen on at least
+  **2 different days**, so a scripted burst of fake reports adds nothing at first;
+- one installation adds at most **50 active** and **200 installs** per template;
+- **active** counts only installations that reported in the last 7 days;
+- installations silent for 24 months are deleted.
+
+Each client address may send 30 reports an hour. The limiter is in memory only:
+addresses are never stored. It reads the client from `X-Forwarded-For` only when
+the request comes through a trusted proxy: private ranges by default, or the
+comma-separated CIDRs in `MARKETPLACE_TRUSTED_PROXIES`. `/metrics` counts accepted,
+rejected and rate-limited reports, and installations not counted yet.
+
+SQLite allows one writer, so run a **single replica**. Each night the service
+writes a consistent copy to `<MARKETPLACE_DB_PATH>.bak` and prunes old
+installations; a `daily` table keeps each template's published counts per day.
+
+## Verified publishers
+
+`verified: true` in a template's `metadata.yaml` shows a **Verified** badge:
+the template is published by the upstream project itself. The submission bot
+proposes it when the submitter owns the upstream GitHub repository or is a
+public member of the organisation that does; the maintainer confirms it by
+merging. Verified says who published the template, not that it is official.
 
 <p align="center">
   <img src="docs/images/miabi-marketplace.png" alt="Miabi console Marketplace — Official / Community / Custom template tabs" width="100%">
@@ -134,7 +179,8 @@ an internal mirror drops in the same way.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Community templates are a fast
-PR-to-live path; official templates are maintainer-gated via `CODEOWNERS`. You
-can also test a template live before contributing by importing it into the Miabi
-console (**Marketplace → Import**) and installing it.
+Submit a template by opening a [**Submit a template**](https://github.com/miabi-io/marketplace/issues/new?template=submit-template.yml)
+issue and pasting its `template.yaml`. A bot validates it and opens the pull
+request. An established upstream project goes to `official/`, a newer one to
+`community/`. See [CONTRIBUTING.md](CONTRIBUTING.md). Test the template first by
+importing it into the Miabi console (**Marketplace → Import**) and installing it.

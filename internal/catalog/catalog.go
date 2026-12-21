@@ -28,6 +28,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	marketplace "github.com/miabi-io/marketplace"
@@ -49,6 +50,8 @@ type Metadata struct {
 	Screenshots []string `yaml:"screenshots" json:"screenshots,omitempty"`
 	SourceRepo  string   `yaml:"sourceRepo" json:"source_repo,omitempty"`
 	Maintainer  string   `yaml:"maintainer" json:"maintainer,omitempty"`
+	// Verified means the upstream project itself publishes the template.
+	Verified bool `yaml:"verified" json:"verified,omitempty"`
 	// Deprecated retires the whole template: hidden from browsing and new installs, existing installs keep running.
 	Deprecated      bool   `yaml:"deprecated" json:"deprecated,omitempty"`
 	DeprecationNote string `yaml:"deprecationNote" json:"deprecation_note,omitempty"`
@@ -121,6 +124,7 @@ func (t *Template) FindVersion(v string) (Version, bool) {
 
 // Catalog is the loaded, immutable set of templates.
 type Catalog struct {
+	stats       atomic.Pointer[Stats]
 	templates   []Template
 	byName      map[string]*Template
 	etag        string
@@ -303,7 +307,7 @@ func hasApp(m *manifest.Manifest, name string) bool {
 	return false
 }
 
-// computeETag changes iff catalog content changes, so conditional GETs on /export and /index are nearly free.
+// computeETag changes iff catalog content changes, so conditional GETs on /catalog, /export and /index are nearly free.
 func computeETag(ts []Template) string {
 	lines := make([]string, 0, len(ts))
 	for _, t := range ts {
@@ -319,6 +323,12 @@ func computeETag(ts []Template) string {
 		}
 		if t.Meta.Deprecated {
 			lines = append(lines, t.Source+"/"+t.Name+"!deprecated:"+t.Meta.ReplacedBy+":"+t.Meta.DeprecationNote)
+		}
+		if t.Meta.Featured {
+			lines = append(lines, t.Source+"/"+t.Name+"!featured")
+		}
+		if t.Meta.Verified {
+			lines = append(lines, t.Source+"/"+t.Name+"!verified")
 		}
 	}
 	sort.Strings(lines)

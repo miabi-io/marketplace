@@ -4,100 +4,127 @@ The Miabi marketplace hosts **official** (curated) and **community**
 (contributed) templates in one repo, separated by folder. Trust = which folder a
 template came from, surfaced as a badge in the storefront and the Miabi console.
 
-## Add a community template
+## Submit a template
 
-You can develop and test a template entirely in the Miabi console first —
-**Marketplace → Import**, paste your `template.yaml`, and install it into a
-workspace — before adding it here (see the tip under step 2).
+Templates are submitted through an issue, not a pull request. You don't need to
+clone the repo, lay out folders or regenerate the index.
 
-1. Create the directory layout under `community/<name>/`:
+1. Test the template in Miabi: open **Marketplace → Import**, paste your
+   `template.yaml` and install it into a workspace.
+2. Open a [**Submit a template**](https://github.com/miabi-io/marketplace/issues/new?template=submit-template.yml)
+   issue. Paste the manifest, describe the application and link its upstream
+   repository.
+3. A bot validates the manifest, checks that every image resolves, pins the
+   image digests and opens a pull request. It posts the result on the issue. If
+   something fails, edit the issue and the bot runs again. Edits after the pull
+   request is open update the pull request.
+4. A maintainer reviews and merges it. Merging closes the issue.
 
-   ```
-   community/<name>/
-     metadata.yaml          # optional storefront enrichment (featured, screenshots, sourceRepo)
-     README.md              # optional long description, shown on the detail page
-     <version>/template.yaml  # the install manifest (apiVersion: miabi.io/v1)
-     <version>/release.yaml   # optional release notes, upgrade rules and image digests
-   ```
+Pull requests from forks that change `official/` or `community/` fail CI and
+point to the issue form.
 
-   - `<name>` is the template **handle**: lowercase `^[a-z0-9][a-z0-9-]*$`,
-     **unique across both `official/` and `community/`** (CI enforces this), and it
-     must equal the manifest's `metadata.name`.
-   - One `template.yaml` per version directory; a version is immutable once merged.
-   - The manifest schema is documented in [`schema/template.schema.json`](schema/template.schema.json).
-     Point your editor's YAML language server at it for inline validation.
+### Official or community
 
-   The manifest's `metadata` block identifies the template:
+| Tier | When | Folder |
+|---|---|---|
+| Official | Adopted upstream project: 1,000+ GitHub stars, first release more than a year ago, a release in the last 12 months, not archived | `official/` |
+| Community | Anything else, including upstreams that are not on GitHub | `community/` |
 
-   ```yaml
-   apiVersion: miabi.io/v1
-   kind: Template
-   metadata:
-     name: my-app          # the handle — lowercase [a-z0-9-], equals the directory name
-     displayName: My App   # free-text label shown in the storefront and Miabi console
-     version: 1.0.0        # immutable per version directory
-   ```
+The bot reads these signals from the GitHub API and gives its reasoning on the
+issue. A maintainer can override it by labelling the issue `tier:official` or
+`tier:community`, which reruns the bot. A new version of an existing template
+keeps its tier. Moving a template between tiers is a maintainer change.
 
-   A template may also declare **`configs`** — configuration files created and
-   mounted into its applications read-only, for software that is configured by a
-   file rather than by environment variables:
+### Verified publisher
 
-   ```yaml
-   configs:
-     - name: provisioning          # lowercase [a-z0-9-], unique in the template
-       mode: "0644"                # default octal mode (0644 when omitted)
-       sensitive: true             # content carries credentials
-       delimiters: ["<<", ">>"]    # render on these, so the file's own {{ }} survives
-       files:
-         datasources/ds.yml: |     # keys are relative paths — no leading /, no ..
-           apiVersion: 1
-           datasources:
-             - name: Metrics
-               url: << .databases.db.host >>:<< .databases.db.port >>
+If you maintain the upstream project, submit from the GitHub account that owns
+its repository, or from one that is a **public** member of the owning
+organisation. The bot then marks the template `verified` and says so on the pull
+request, and the storefront and Miabi show a **Verified** badge once it is
+merged. Membership must be public for the bot to see it.
 
-   applications:
-     - name: grafana
-       image: grafana/grafana
-       mounts:
-         - config: provisioning    # every file, under a directory
-           path: /etc/grafana/provisioning
-         - config: provisioning    # or one file at an exact path
-           key: datasources/ds.yml
-           path: /etc/grafana/provisioning/datasources/ds.yml
-           mode: "0444"
-   ```
+### Publishing a new version
 
-   File contents interpolate with the same context as `env` (`{{ .inputs.* }}`,
-   `{{ .databases.* }}`), so a config can carry a rendered password instead of
-   shipping one in the repo. A mount sets **exactly one** of `volume` or
-   `config`; `key` and `mode` are valid only with a `config`. Limits are 256 KB
-   per file and 512 KB per config — the per-file cap is what matters, since
-   Docker caps a config object at 500 KB.
+Submit the full manifest again with a higher `metadata.version`. Versions are
+immutable, so the bot rejects a version that is already published or older than
+the latest. The **Release notes** field becomes the version's `release.yaml`
+notes. If the template's `metadata.yaml` names a different `maintainer`, the
+pull request says so.
 
-2. Validate locally before opening a PR:
+### What the bot writes
 
-   ```sh
-   make lint                                            # parse + validate every template, verify digests
-   make generate                                        # regenerate export.json + registry/index.json
-   git diff --exit-code export.json registry/index.json # must be clean (CI runs this)
-   ```
+```
+<tier>/<name>/
+  metadata.yaml            # sourceRepo (upstream URL), maintainer (your GitHub login)
+  README.md                # from "What it is"
+  <version>/template.yaml  # the manifest as submitted
+  <version>/release.yaml   # release date, notes and pinned image digests
+```
 
-   > **Tip — try it in Miabi first.** Beyond the linter, you can test the
-   > template end to end: in the Miabi console open **Marketplace → Import**,
-   > paste your `template.yaml`, then install it into a workspace. Installing it
-   > for real is the surest way to confirm it deploys and runs as intended before
-   > you open a PR.
+- `<name>` is the manifest's `metadata.name`: lowercase `^[a-z0-9][a-z0-9-]*$`,
+  unique across `official/` and `community/`.
+- `metadata.version` is `MAJOR.MINOR.PATCH`.
+- The manifest schema is in [`schema/template.schema.json`](schema/template.schema.json).
+  Point your editor's YAML language server at it for inline validation.
 
-3. Open a PR. CI re-runs the validator and the index drift check. A maintainer
-   reviews and merges; merging to `main` redeploys the service, so your template
-   is live immediately and Miabi installs pick it up on the next sync.
+The manifest's `metadata` block identifies the template:
 
-## Official templates
+```yaml
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: my-app          # the handle: lowercase [a-z0-9-]
+  displayName: My App   # free-text label shown in the storefront and Miabi console
+  version: 1.0.0
+```
 
-Changes under `official/` require core-maintainer review (enforced by
-`CODEOWNERS` + branch protection). Official is the source of truth that Miabi
-vendors into its binary as the offline floor. Promoting a community template to
-official is a maintainer-reviewed folder move within this repo.
+A template may also declare **`configs`**: configuration files created and
+mounted into its applications read-only, for software configured by a file
+rather than by environment variables:
+
+```yaml
+configs:
+  - name: provisioning          # lowercase [a-z0-9-], unique in the template
+    mode: "0644"                # default octal mode (0644 when omitted)
+    sensitive: true             # content carries credentials
+    delimiters: ["<<", ">>"]    # render on these, so the file's own {{ }} survives
+    files:
+      datasources/ds.yml: |     # keys are relative paths — no leading /, no ..
+        apiVersion: 1
+        datasources:
+          - name: Metrics
+            url: << .databases.db.host >>:<< .databases.db.port >>
+
+applications:
+  - name: grafana
+    image: grafana/grafana
+    mounts:
+      - config: provisioning    # every file, under a directory
+        path: /etc/grafana/provisioning
+      - config: provisioning    # or one file at an exact path
+        key: datasources/ds.yml
+        path: /etc/grafana/provisioning/datasources/ds.yml
+        mode: "0444"
+```
+
+File contents interpolate with the same context as `env` (`{{ .inputs.* }}`,
+`{{ .databases.* }}`), so a config can carry a rendered password instead of
+shipping one in the repo. A mount sets **exactly one** of `volume` or `config`;
+`key` and `mode` are valid only with a `config`. Limits are 256 KB per file and
+512 KB per config. The per-file cap is what matters, since Docker caps a config
+object at 500 KB. An issue body holds at most 65,536 characters, which bounds a
+submitted manifest.
+
+## For maintainers
+
+- Every path is owned by `@jkaninda` in `CODEOWNERS`. Enable the `main` ruleset
+  with **Require review from Code Owners** to enforce it.
+- The issue form applies the `template-submission` label, which must exist for
+  the bot to run. Create `tier:official` and `tier:community` too.
+- Set `BUMP_TOKEN` (a PAT or app token) so submission and bump pull requests
+  trigger CI. With the default token they don't.
+- Maintainers can still push template changes on a branch in this repo; the
+  issue-form rule applies to forks.
 
 ## Releasing a new version
 

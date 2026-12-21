@@ -72,9 +72,9 @@ onMounted(async () => {
               target="_blank"
             >API reference</a></li>
             <li><a
-              href="/v1/export"
+              href="/v1/catalog"
               target="_blank"
-            >Catalog export</a></li>
+            >Catalog API</a></li>
           </ul>
         </div>
 

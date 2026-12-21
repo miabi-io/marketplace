@@ -56,6 +56,22 @@ jobs:
           git diff --exit-code export.json registry/index.json \
             || (echo "::error::export.json / registry/index.json are stale — run 'go run ./cmd/marketplace generate' and commit, or let the merge-to-main job regenerate them." && exit 1)
 
+  # Outside contributors submit templates through the issue form, which builds the pull request for them.
+  submission-gate:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Templates come through the issue form
+        run: |
+          changed=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- official community)
+          if [ -n "$changed" ]; then
+            echo "::error::Submit templates through the 'Submit a template' issue form: https://github.com/${GITHUB_REPOSITORY}/issues/new?template=submit-template.yml"
+            exit 1
+          fi
+
   images:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

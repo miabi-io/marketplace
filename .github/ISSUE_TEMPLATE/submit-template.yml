@@ -1,17 +1,23 @@
 name: Submit a template
-description: Propose a community template for the Miabi marketplace.
+description: Add a template to the Miabi marketplace, or publish a new version of one.
 title: "[template] "
 labels: ["template-submission"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for contributing! A maintainer turns accepted submissions into a pull request under `community/`, or you can open that PR yourself by following [CONTRIBUTING.md](https://github.com/miabi-io/marketplace/blob/main/CONTRIBUTING.md).
+        Thanks for contributing! When you submit this issue, a bot checks the template and opens a pull request for it.
+        It posts the result here. If something is wrong, **edit this issue** and the bot runs again.
+
+        - **New template:** an established upstream project (1,000+ GitHub stars, first release over a year ago, a release in the last 12 months) goes to `official/`. Anything else goes to `community/`. A maintainer can change the tier.
+        - **New version of an existing template:** paste the full manifest with a higher `metadata.version`. The tier stays the same.
+
+        Test it first: in the Miabi console, open **Marketplace → Import**, paste your `template.yaml`, and install it into a workspace.
   - type: textarea
     id: template_yaml
     attributes:
       label: template.yaml
-      description: The full manifest (apiVersion miabi.io/v1). Remove any real secrets.
+      description: The full manifest (apiVersion miabi.io/v1). `metadata.name` is the template's handle. Remove any real secrets.
       render: yaml
     validations:
       required: true
@@ -19,15 +25,20 @@ body:
     id: description
     attributes:
       label: What it is
-      description: What the application does and who it is for. This becomes the template's README.
-    validations:
-      required: true
+      description: What the application does and who it is for. For a new template this becomes its README. You can leave it empty for a new version.
   - type: input
     id: upstream
     attributes:
       label: Upstream project
-      description: Homepage or source repository of the application.
+      description: The application's source repository. Used to decide between official and community.
       placeholder: https://github.com/owner/project
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Release notes
+      description: Optional. Markdown shown in Miabi's upgrade preview. Describe any manual upgrade steps.
   - type: checkboxes
     id: checks
     attributes:
@@ -36,4 +47,6 @@ body:
         - label: I installed this template in Miabi (Marketplace → Import) and it started and was usable.
           required: true
         - label: Every image tag is pinned (no `latest`).
+          required: true
+        - label: I agree that this template is published under the repository's Apache-2.0 license.
           required: true
