@@ -43,9 +43,27 @@ organisation. The bot then marks the template `verified` and says so on the pull
 request, and the storefront and Miabi show a **Verified** badge once it is
 merged. Membership must be public for the bot to see it.
 
+### Updating image tags
+
+For a new upstream release, open an
+[**Update a template**](https://github.com/miabi-io/marketplace/issues/new?template=update-template.yml)
+issue instead of pasting the manifest: name the template, list the new tags as
+`app=tag` (or leave them empty for the newest tag within each image's major),
+and describe what changed. A bot runs `bump`, which pins the digests, writes the
+release notes and keeps the newest 5 versions, then opens a pull request and
+posts the result on the issue. A tag that does not exist, or is older than the
+current one, is rejected. Tick **Breaking change** when installs need manual
+steps; it also allows a new major image version and opens the pull request as a
+draft.
+
+Something wrong with a template? Open a
+[**Report a broken template**](https://github.com/miabi-io/marketplace/issues/new?template=report-template-bug.yml)
+issue.
+
 ### Publishing a new version
 
-Submit the full manifest again with a higher `metadata.version`. Versions are
+For any change other than image tags, submit the full manifest again with a
+higher `metadata.version`. Versions are
 immutable, so the bot rejects a version that is already published or older than
 the latest. The **Release notes** field becomes the version's `release.yaml`
 notes. If the template's `metadata.yaml` names a different `maintainer`, the

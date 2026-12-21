@@ -70,6 +70,10 @@ func main() {
 		Bool("dry-run", "", false, "Report what would change without writing").
 		Bool("json", "", false, "Print the bumped versions as JSON").
 		String("set", "", "", "Pin explicit tags instead of looking upstream: app=tag[,app=tag]")
+	cli.Command("update-request", "Turn a template update issue into a new template version", func(cmd *okapicli.Command) error {
+		return runUpdateRequest(cmd.GetString("body"), cmd.GetString("result"), time.Now().UTC().Format(time.DateOnly))
+	}).String("body", "", "", "File holding the issue body").
+		String("result", "", "", "Write the JSON result here instead of stdout")
 	cli.Command("lock", "Backfill release dates and image digests on each template's latest version", func(cmd *okapicli.Command) error {
 		return lock(cmd.Args(), time.Now().UTC().Format(time.DateOnly))
 	})

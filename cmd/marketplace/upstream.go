@@ -218,11 +218,13 @@ type bumpResult struct {
 const keepVersions = 5
 
 type bumpOptions struct {
-	major   bool
-	dryRun  bool
-	asJSON  bool
-	today   string
-	setTags map[string]string // app -> tag, overriding the upstream lookup
+	major    bool
+	dryRun   bool
+	asJSON   bool
+	today    string
+	setTags  map[string]string // app -> tag, overriding the upstream lookup
+	notes    string            // written above the image changes in release.yaml
+	breaking bool              // mark the version breaking even when no image crosses a major
 }
 
 // A major bump also bumps the template major and is marked breaking, since its notes need a human.
@@ -312,7 +314,7 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 		return nil, nil
 	}
 
-	breaking := opt.major && majorChanged(cur.Manifest, targets)
+	breaking := opt.breaking || (opt.major && majorChanged(cur.Manifest, targets))
 	next := nextVersion(cur.Version, breaking)
 	if _, exists := t.FindVersion(next); exists {
 		return nil, fmt.Errorf("version %s already exists", next)
@@ -336,10 +338,13 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 	}
 
 	notes := "Image updates:\n"
+	if n := strings.TrimSpace(opt.notes); n != "" {
+		notes = n + "\n\n" + notes
+	}
 	for _, ch := range changes {
 		notes += "- " + ch + "\n"
 	}
-	if breaking {
+	if breaking && strings.TrimSpace(opt.notes) == "" {
 		notes += "\nMajor upstream release: review the upstream upgrade notes and describe any manual steps here before merging.\n"
 	}
 	rel := &catalog.Release{Released: opt.today, Notes: notes, Breaking: breaking}

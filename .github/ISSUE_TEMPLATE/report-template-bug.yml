@@ -1,0 +1,45 @@
+name: Report a broken template
+description: A template fails to install, upgrade or run.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: template
+    attributes:
+      label: Template
+      description: The template's name and version.
+      placeholder: posta 1.8.0
+    validations:
+      required: true
+  - type: input
+    id: miabi
+    attributes:
+      label: Miabi version
+      description: The version of the Miabi server the template ran on.
+      placeholder: 1.10.20
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: What failed
+      options:
+        - Install
+        - Upgrade
+        - The app after a successful install
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The install or deployment log, or the app's container log. Remove secrets.
+      render: text

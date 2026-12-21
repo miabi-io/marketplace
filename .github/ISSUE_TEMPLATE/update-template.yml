@@ -1,0 +1,39 @@
+name: Update a template
+description: Publish a new version of a template with newer image tags.
+title: "[update] "
+labels: ["template-update"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        When you submit this issue, a bot creates the new template version and opens a pull request for it. It posts the result here. If something is wrong, **edit this issue** and the bot runs again.
+
+        This form changes image tags only. To change anything else in a template (environment, ports, volumes), use **Submit a template** with the full manifest.
+  - type: input
+    id: template
+    attributes:
+      label: Template
+      description: The template's name, as in its marketplace URL.
+      placeholder: posta
+    validations:
+      required: true
+  - type: textarea
+    id: tags
+    attributes:
+      label: New image tags
+      description: One `app=tag` per line, using the application names in the template. Leave empty to take the newest tag within each image's current major version.
+      placeholder: |
+        server=0.24.0
+        worker=0.24.0
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: What changed
+      description: Becomes the version's release notes, shown in Miabi before an upgrade. Mention anything operators must do.
+  - type: checkboxes
+    id: breaking
+    attributes:
+      label: Breaking change
+      options:
+        - label: Installs need manual steps to upgrade (also allows a new major image version)
