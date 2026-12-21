@@ -143,7 +143,14 @@
           "primary": { "type": "boolean" },
           "image": { "type": "string", "minLength": 1 },
           "tag": { "type": "string" },
-          "command": { "type": "array", "items": { "type": "string" } },
+          "command": {
+            "type": "array", "items": { "type": "string" },
+            "description": "Arguments passed to the image's entrypoint, replacing its CMD."
+          },
+          "entrypoint": {
+            "type": "array", "items": { "type": "string" },
+            "description": "Replaces the image's ENTRYPOINT. [\"\"] clears it. Requires minMiabi 1.10.36."
+          },
           "restartPolicy": {
             "enum": ["no", "always", "unless-stopped", "on-failure"],
             "description": "Container restart policy (default unless-stopped). on-failure lets a one-shot app such as a migration runner exit cleanly and stay stopped. Requires minMiabi 1.10.10."

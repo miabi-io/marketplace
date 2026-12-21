@@ -158,6 +158,7 @@ type AppSpec struct {
 	Image         string   `yaml:"image" json:"image"`
 	Tag           string   `yaml:"tag,omitempty" json:"tag,omitempty"`
 	Command       []string `yaml:"command,omitempty" json:"command,omitempty"`
+	Entrypoint    []string `yaml:"entrypoint,omitempty" json:"entrypoint,omitempty"`
 	RestartPolicy string   `yaml:"restartPolicy,omitempty" json:"restartPolicy,omitempty"`
 	// Strategy is recreate or rolling; recreate for apps that can't share their data with a second copy.
 	Strategy    string            `yaml:"strategy,omitempty" json:"strategy,omitempty"`
