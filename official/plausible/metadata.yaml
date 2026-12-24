@@ -2,3 +2,4 @@ sourceRepo: https://github.com/plausible/community-edition
 updates:
   clickhouse:
     hold: Pinned to the ClickHouse version Plausible's upstream compose ships.
+keywords: [google analytics, web statistics, visitors, page views]

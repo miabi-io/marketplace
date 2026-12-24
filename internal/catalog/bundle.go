@@ -18,6 +18,8 @@
 package catalog
 
 import (
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -197,6 +199,7 @@ func (t *Template) Listing() Listing {
 // CategoryFacet is one entry of GET /v1/categories.
 type CategoryFacet struct {
 	Category string `json:"category"`
+	Slug     string `json:"slug"`
 	Count    int    `json:"count"`
 }
 
@@ -212,9 +215,51 @@ func (c *Catalog) Categories() []CategoryFacet {
 	}
 	out := make([]CategoryFacet, 0, len(counts))
 	for cat, n := range counts {
-		out = append(out, CategoryFacet{Category: cat, Count: n})
+		out = append(out, CategoryFacet{Category: cat, Slug: CategorySlug(cat), Count: n})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Category < out[j].Category })
+	return out
+}
+
+var slugSep = regexp.MustCompile(`[^a-z0-9]+`)
+
+// CategorySlug is the category's URL segment on the storefront.
+func CategorySlug(category string) string {
+	return strings.Trim(slugSep.ReplaceAllString(strings.ToLower(category), "-"), "-")
+}
+
+// Related ranks the other templates by shared category and tags, best match first.
+func (c *Catalog) Related(t *Template, limit int) []Listing {
+	self := t.Listing()
+	type match struct {
+		listing Listing
+		score   int
+	}
+	var matches []match
+	for i := range c.templates {
+		o := &c.templates[i]
+		if o.Name == t.Name || o.Meta.Deprecated {
+			continue
+		}
+		l := c.Listing(o)
+		score := 0
+		if l.Category != "" && l.Category == self.Category {
+			score += 2
+		}
+		for _, tag := range l.Tags {
+			if slices.Contains(self.Tags, tag) {
+				score++
+			}
+		}
+		if score > 0 {
+			matches = append(matches, match{l, score})
+		}
+	}
+	sort.SliceStable(matches, func(i, j int) bool { return matches[i].score > matches[j].score })
+	out := make([]Listing, 0, limit)
+	for _, m := range matches[:min(limit, len(matches))] {
+		out = append(out, m.listing)
+	}
 	return out
 }
 
@@ -224,7 +269,7 @@ type Query struct {
 	Source   string
 	Category string
 	Tag      string
-	Sort     string // name | updated | popularity (active installs, then all-time installs)
+	Sort     string // empty = best match, then featured; name | updated | popularity (active installs, then all-time installs)
 	// IncludeDeprecated lists retired templates too; the storefront hides them by default.
 	IncludeDeprecated bool
 	Page              int
@@ -251,7 +296,9 @@ func (c *Catalog) Search(q Query) Page {
 	if q.Page <= 0 {
 		q.Page = 1
 	}
-	needle := strings.ToLower(strings.TrimSpace(q.Q))
+	searching := strings.TrimSpace(q.Q) != ""
+	query := c.parseQuery(q.Q)
+	scores := map[string]int{}
 
 	var matched []Listing
 	for i := range c.templates {
@@ -263,19 +310,23 @@ func (c *Catalog) Search(q Query) Page {
 			continue
 		}
 		l := c.Listing(t)
-		if q.Category != "" && !strings.EqualFold(l.Category, q.Category) {
+		if q.Category != "" && !strings.EqualFold(l.Category, q.Category) && CategorySlug(l.Category) != q.Category {
 			continue
 		}
 		if q.Tag != "" && !containsFold(l.Tags, q.Tag) {
 			continue
 		}
-		if needle != "" && !matchesText(l, needle) {
-			continue
+		if searching {
+			score := query.score(&c.search[i])
+			if score == 0 {
+				continue
+			}
+			scores[l.Name] = score
 		}
 		matched = append(matched, l)
 	}
 
-	// Featured first within the (already name-ordered) set, unless sorting by name.
+	// By default the best match comes first, then featured, within the (already name-ordered) set.
 	switch q.Sort {
 	case "name":
 	case "updated":
@@ -289,7 +340,13 @@ func (c *Catalog) Search(q Query) Page {
 			return a.Installs > b.Installs
 		})
 	default:
-		sort.SliceStable(matched, func(i, j int) bool { return matched[i].Featured && !matched[j].Featured })
+		sort.SliceStable(matched, func(i, j int) bool {
+			a, b := matched[i], matched[j]
+			if scores[a.Name] != scores[b.Name] {
+				return scores[a.Name] > scores[b.Name]
+			}
+			return a.Featured && !b.Featured
+		})
 	}
 
 	total := len(matched)
@@ -312,16 +369,6 @@ func (c *Catalog) Search(q Query) Page {
 		Total:      total,
 		TotalPages: totalPages,
 	}
-}
-
-func matchesText(l Listing, needle string) bool {
-	if strings.Contains(strings.ToLower(l.Name), needle) ||
-		strings.Contains(strings.ToLower(l.DisplayName), needle) ||
-		strings.Contains(strings.ToLower(l.Description), needle) ||
-		strings.Contains(strings.ToLower(l.Category), needle) {
-		return true
-	}
-	return containsFold(l.Tags, needle)
 }
 
 func containsFold(haystack []string, needle string) bool {

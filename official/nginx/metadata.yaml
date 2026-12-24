@@ -7,3 +7,4 @@ updates:
   # Even minors are nginx's stable line; odd ones are mainline.
   nginx:
     match: '^\d+\.\d*[02468]-alpine$'
+keywords: [apache, caddy, html, http server, reverse proxy, website]

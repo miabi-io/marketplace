@@ -67,6 +67,7 @@ export interface Page {
 
 export interface CategoryFacet {
   category: string
+  slug: string
   count: number
 }
 
@@ -174,6 +175,7 @@ export interface VersionRef {
 
 export interface TemplateDetail {
   entry: Listing
+  related?: Listing[]
   source: Source
   featured?: boolean
   meta: {

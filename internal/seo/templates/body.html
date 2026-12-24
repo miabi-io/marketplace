@@ -1,0 +1,68 @@
+{{define "header"}}<header class="container pre-nav"><a href="/"><strong>Miabi</strong> Marketplace</a> <a href="https://docs.miabi.io/marketplace/overview">Docs</a> <a href="/about">About</a></header>{{end}}
+
+{{define "footer"}}<footer class="container"><p><a href="/">Browse templates</a> · <a href="/about">About</a> · <a href="https://miabi.io">Miabi</a> · <a href="https://docs.miabi.io">Documentation</a> · <a href="https://github.com/miabi-io/marketplace">Catalog repository</a></p></footer>{{end}}
+
+{{define "cards"}}<ul class="pre-grid">
+{{range .}}<li class="card"><h3><a href="/templates/{{.Name}}">{{.DisplayName}}</a></h3><p>{{.Description}}</p></li>
+{{end}}</ul>{{end}}
+
+{{define "categories"}}<nav aria-label="Categories"><ul class="pre-chips">
+{{range .}}<li><a href="/categories/{{.Slug}}">{{.Category}}</a> ({{.Count}})</li>
+{{end}}</ul></nav>{{end}}
+
+{{define "list"}}<div class="prerender">{{template "header"}}
+<main class="container">
+<h1>{{.Heading}}</h1>
+<p>{{.Intro}}</p>
+{{template "categories" .Categories}}
+<p>{{.Page.Total}} {{if eq .Page.Total 1}}template{{else}}templates{{end}}</p>
+{{template "cards" .Page.Items}}
+{{if gt .Page.TotalPages 1}}<nav aria-label="Pagination">{{if .Prev}}<a href="{{.Prev}}" rel="prev">Previous</a> {{end}}Page {{.Page.Page}} of {{.Page.TotalPages}}{{if .Next}} <a href="{{.Next}}" rel="next">Next</a>{{end}}</nav>{{end}}
+</main>
+{{template "footer"}}</div>{{end}}
+
+{{define "template"}}<div class="prerender">{{template "header"}}
+<main class="container">
+<nav aria-label="Breadcrumb"><a href="/">All templates</a>{{if .Category}} › <a href="/categories/{{.CategorySlug}}">{{.Category}}</a>{{end}}</nav>
+<h1>{{.Entry.DisplayName}}</h1>
+<p>{{.Entry.Description}}</p>
+<p>{{.Entry.Source}} template · v{{.Entry.Version}}{{if .Entry.Updated}} · Last updated <time datetime="{{.Entry.Updated}}">{{.Entry.Updated}}</time>{{end}}</p>
+{{if .Entry.Deprecated}}<p><strong>This template is deprecated.</strong> {{.Entry.DeprecationNote}}{{if .Entry.ReplacedBy}} Use <a href="/templates/{{.Entry.ReplacedBy}}">{{.Entry.ReplacedBy}}</a> instead.{{end}}</p>{{end}}
+<section><h2>Install</h2><ol>
+<li>Open your Miabi workspace and go to <strong>Marketplace</strong>.</li>
+<li>Search for <strong>{{.Entry.DisplayName}}</strong> and choose <strong>Install</strong>.</li>
+<li>Answer the inputs below — managed databases and volumes are created for you.</li>
+</ol></section>
+{{with .Detail.Manifest.Inputs}}<section><h2>Inputs</h2><ul>
+{{range .}}<li><strong>{{if .Label}}{{.Label}}{{else}}{{.Key}}{{end}}</strong>{{if .Required}} (required){{end}}{{if .Help}} — {{.Help}}{{end}}</li>
+{{end}}</ul></section>{{end}}
+{{if .Readme}}<section><h2>Readme</h2>{{.Readme}}</section>{{end}}
+<section><h2>What it provisions</h2><ul>
+{{range .Detail.Manifest.Applications}}<li>Application {{.Name}}: <code>{{.Image}}:{{.Tag}}</code></li>
+{{end}}{{range .Detail.Manifest.Databases}}<li>Managed {{.Engine}} database</li>
+{{end}}{{if .Entry.Volumes}}<li>{{.Entry.Volumes}} {{if eq .Entry.Volumes 1}}volume{{else}}volumes{{end}}</li>{{end}}</ul></section>
+{{if .Entry.Homepage}}<p><a href="{{.Entry.Homepage}}" rel="noopener">Project homepage</a></p>{{end}}
+{{with .Detail.Related}}<section><h2>Related templates</h2>{{template "cards" .}}</section>{{end}}
+</main>
+{{template "footer"}}</div>{{end}}
+
+{{define "about"}}<div class="prerender">{{template "header"}}
+<main class="container">
+<h1>The Miabi Marketplace</h1>
+<p>The registry and storefront for Miabi templates: apps, databases and full stacks you install in one click on Miabi, the open-source PaaS for Docker.</p>
+<h2>What it is</h2>
+<p>Every template is a <code>miabi.io/v1</code> manifest describing a stack: its applications, databases, volumes and configuration. Miabi turns it into a running deployment. It asks for the inputs, generates the secrets, provisions the databases and wires them to the apps.</p>
+<h2>How templates are checked</h2>
+<p>The validator rejects host bind mounts, privileged flags, unknown fields and malformed values. Each version carries a content digest, so a published version cannot change silently.</p>
+{{template "categories" .Categories}}
+</main>
+{{template "footer"}}</div>{{end}}
+
+{{define "notfound"}}<div class="prerender">{{template "header"}}
+<main class="container">
+<h1>{{.Heading}}</h1>
+<p>{{.Intro}}</p>
+<p><a href="/">Browse the catalog</a></p>
+{{template "categories" .Categories}}
+</main>
+{{template "footer"}}</div>{{end}}

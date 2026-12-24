@@ -3,11 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, ApiError } from '@/api/client'
 import type { TemplateDetail, VersionRef } from '@/api/types'
-import { engineLabel, hueOf, isURL, monogram, provision, shortDate } from '@/utils/format'
+import { categorySlug, engineLabel, hueOf, isURL, monogram, provision, shortDate } from '@/utils/format'
 import CopyButton from '@/components/CopyButton.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import TemplateCard from '@/components/TemplateCard.vue'
+import { missingTemplateTitle, templateTitle } from '@/utils/titles'
 
 const route = useRoute()
 const name = computed(() => String(route.params.name ?? ''))
@@ -71,11 +73,15 @@ async function load(v?: string) {
     const d = await api.template(name.value, v)
     detail.value = d
     version.value = d.manifest.metadata.version
-    document.title = `${d.entry.display_name} — Miabi Marketplace`
+    document.title = templateTitle(d.entry.display_name)
+    yaml.value = ''
+    loading.value = false
     yaml.value = await api.manifestYAML(name.value, version.value)
   } catch (e: unknown) {
-    if (e instanceof ApiError && e.status === 404) notFound.value = true
-    else error.value = e instanceof Error ? e.message : 'Failed to load template'
+    if (e instanceof ApiError && e.status === 404) {
+      notFound.value = true
+      document.title = missingTemplateTitle
+    } else error.value = e instanceof Error ? e.message : 'Failed to load template'
   } finally {
     loading.value = false
   }
@@ -167,10 +173,11 @@ const absoluteManifestURL = computed(() =>
                 class="badge badge-verified"
                 title="Published by the upstream project"
               ><AppIcon name="shield" />verified</span>
-              <span
+              <RouterLink
                 v-if="entry.category"
                 class="badge badge-neutral"
-              >{{ entry.category }}</span>
+                :to="{ name: 'category', params: { category: categorySlug(entry.category) } }"
+              >{{ entry.category }}</RouterLink>
               <span class="badge badge-neutral">{{ provision(entry) }}</span>
               <span
                 v-if="entry.deprecated"
@@ -476,10 +483,34 @@ const absoluteManifestURL = computed(() =>
         </div>
       </aside>
     </section>
+
+    <section
+      v-if="detail.related?.length"
+      class="container related"
+    >
+      <h2 class="section-title">Related templates</h2>
+      <div class="related-grid">
+        <TemplateCard
+          v-for="t in detail.related"
+          :key="t.name"
+          :item="t"
+        />
+      </div>
+    </section>
   </template>
 </template>
 
 <style scoped>
+.related {
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  gap: 16px;
+}
+
 .state {
   padding: 80px 20px;
   text-align: center;

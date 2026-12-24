@@ -1,0 +1,81 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: silo
+  displayName: Silo
+  version: 1.0.0
+  description: S3-compatible object storage with a full web console. A community-maintained fork of MinIO that keeps its API and data format.
+  category: Storage
+  icon: https://raw.githubusercontent.com/pgsty/silo/main/.github/silo.svg
+  homepage: https://silo.pgsty.com
+  tags: [storage, s3, object-storage, minio]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: root_user
+    label: Root user
+    help: The administrator's username, also usable as an S3 access key (3+ characters).
+    type: string
+    default: siloadmin
+    pattern: "^[^=,]{3,}$"
+    required: true
+  - key: root_password
+    label: Root password
+    help: The administrator's password, also the matching S3 secret key (8+ characters). Leave blank to auto-generate.
+    type: password
+    generate: true
+    length: 24
+    required: true
+  - key: console_url
+    label: Console URL
+    help: Optional. The address the web console is served on. Browsers that open the S3 address are sent here.
+    type: string
+    pattern: "^(https?://.+)?$"
+    placeholder: https://console.example.com
+  - key: s3_url
+    label: S3 API URL
+    help: Optional. The address S3 clients outside the workspace connect to. Use a different hostname from the console.
+    type: string
+    pattern: "^(https?://.+)?$"
+    placeholder: https://s3.example.com
+volumes:
+  - name: data
+applications:
+  - name: silo
+    primary: true
+    image: pgsty/silo
+    tag: "RELEASE.2026-12-16T00-00-00Z"
+    command: ["server", "/data", "--console-address", ":9001"]
+    # Two servers must not write to one drive, so the old one stops first.
+    strategy: recreate
+    ports:
+      - container: 9000
+        scheme: http
+      - container: 9001
+        scheme: http
+    env:
+      # Silo keeps MinIO's variable names.
+      MINIO_ROOT_USER: "{{ .inputs.root_user }}"
+      MINIO_ROOT_PASSWORD: "{{ .inputs.root_password }}"
+      MINIO_BROWSER_REDIRECT_URL: "{{ .inputs.console_url }}"
+    secretEnv:
+      - MINIO_ROOT_PASSWORD
+    mounts:
+      - volume: data
+        path: /data
+    healthcheck:
+      type: http
+      path: /minio/health/live
+      port: 9000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 15
+
+# Created on install when the URL's domain belongs to this workspace; skipped with a warning otherwise.
+routes:
+  - app: silo
+    host: "{{ .inputs.console_url }}"
+    port: 9001
+  - app: silo
+    host: "{{ .inputs.s3_url }}"
+    port: 9000

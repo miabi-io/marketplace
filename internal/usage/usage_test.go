@@ -21,13 +21,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/miabi-io/marketplace/internal/catalog"
+	"github.com/miabi-io/marketplace/internal/pgtest"
 )
 
 type clock struct{ t time.Time }
@@ -36,11 +36,14 @@ func (c *clock) now() time.Time { return c.t }
 
 func newStore(t *testing.T) (*Store, *clock) {
 	t.Helper()
-	s, err := Open(filepath.Join(t.TempDir(), "usage.db"))
+	s, err := Open(context.Background(), pgtest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = s.Close() })
+	t.Cleanup(s.Close)
+	if err := s.Migrate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	c := &clock{t: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
 	s.now = c.now
 	return s, c
@@ -131,7 +134,7 @@ func TestDroppedTemplateKeepsInstallsAndStaleInstallationsLoseActive(t *testing.
 	}
 }
 
-func TestPruneBackupAndDaily(t *testing.T) {
+func TestPruneAndDaily(t *testing.T) {
 	s, c := newStore(t)
 	ctx := context.Background()
 	record(t, s, report(1, TemplateCount{Name: "a", Installs: 1}))
@@ -141,7 +144,7 @@ func TestPruneBackupAndDaily(t *testing.T) {
 		t.Fatalf("prune = %d, %v; want 1", n, err)
 	}
 	var reports int
-	_ = s.db.QueryRow(`SELECT COUNT(*) FROM reports`).Scan(&reports)
+	_ = s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM reports`).Scan(&reports)
 	if reports != 1 {
 		t.Errorf("reports left = %d, want the pruned installation's gone", reports)
 	}
@@ -153,28 +156,9 @@ func TestPruneBackupAndDaily(t *testing.T) {
 		t.Fatal(err)
 	}
 	var installs int64
-	_ = s.db.QueryRow(`SELECT installs FROM daily WHERE day = '2026-12-01' AND name = 'a'`).Scan(&installs)
+	_ = s.pool.QueryRow(ctx, `SELECT installs FROM daily WHERE day = '2026-12-01' AND name = 'a'`).Scan(&installs)
 	if installs != 6 {
 		t.Errorf("daily row = %d, want the day's last count", installs)
-	}
-
-	bak := filepath.Join(t.TempDir(), "usage.db.bak")
-	for range 2 {
-		if err := s.Backup(ctx, bak); err != nil {
-			t.Fatal(err)
-		}
-	}
-	copyStore, err := Open(bak)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer copyStore.Close()
-	_ = copyStore.db.QueryRow(`SELECT COUNT(*) FROM reports`).Scan(&reports)
-	if reports != 1 {
-		t.Errorf("backup holds %d reports, want 1", reports)
-	}
-	if _, err := os.Stat(bak + ".tmp"); !os.IsNotExist(err) {
-		t.Error("backup left its temp file behind")
 	}
 }
 
@@ -202,7 +186,7 @@ func TestValidate(t *testing.T) {
 
 func TestAcceptRateLimitsPerClient(t *testing.T) {
 	s, _ := newStore(t)
-	svc := NewService(s, "")
+	svc := NewService(s)
 	svc.limiter = newLimiter(2, time.Hour)
 	ctx := context.Background()
 	for i := range 2 {
@@ -218,5 +202,75 @@ func TestAcceptRateLimitsPerClient(t *testing.T) {
 	}
 	if err := svc.Accept(ctx, "203.0.113.3", Report{Schema: 9}); !errors.Is(err, ErrInvalidReport) {
 		t.Fatalf("bad report = %v, want ErrInvalidReport", err)
+	}
+}
+
+func TestReplicasShareADatabase(t *testing.T) {
+	url := pgtest.URL(t)
+	ctx := context.Background()
+	stats := map[string]catalog.TemplateStats{"a": {Installs: 5, Active: 2}, "b": {Installs: 1, Active: 1}}
+	var wg sync.WaitGroup
+	for range 4 {
+		s, err := Open(ctx, url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(s.Close)
+		wg.Go(func() {
+			if err := s.Migrate(ctx); err != nil {
+				t.Errorf("migrate: %v", err)
+				return
+			}
+			for range 10 {
+				if err := s.Record(ctx, report(1, TemplateCount{Name: "a", Installs: 1}, TemplateCount{Name: "b", Installs: 1})); err != nil {
+					t.Errorf("record: %v", err)
+				}
+				if err := s.SaveDay(ctx, "2026-12-01", stats, nil); err != nil {
+					t.Errorf("save day: %v", err)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	s, err := Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var days, daily int
+	_ = s.pool.QueryRow(ctx, `SELECT days_seen FROM installations`).Scan(&days)
+	_ = s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM daily`).Scan(&daily)
+	if days != 1 || daily != 2 {
+		t.Errorf("days_seen = %d, daily rows = %d; want 1 and 2", days, daily)
+	}
+}
+
+func TestDatabaseOutageKeepsTheLastCounts(t *testing.T) {
+	s, err := Open(context.Background(), "postgres://nobody@127.0.0.1:1/none?sslmode=disable")
+	if err != nil {
+		t.Fatalf("Open must not need the database: %v", err)
+	}
+	defer s.Close()
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat.SetStats(catalog.NewStats(time.Now(), map[string]catalog.TemplateStats{"ghost": {Installs: 7, Active: 3}}))
+	svc := NewService(s)
+	svc.dbUp.Store(true)
+	if err := svc.Accept(context.Background(), "203.0.113.1", report(1)); err == nil || svc.dbUp.Load() {
+		t.Errorf("a failed report = %v with the database marked up", err)
+	}
+	if err := svc.publish(context.Background(), cat); err == nil {
+		t.Fatal("expected an error without a database")
+	}
+	ghost, _ := cat.Get("ghost")
+	if l := cat.Listing(ghost); l.Installs != 7 {
+		t.Errorf("installs = %d, want the last known 7", l.Installs)
+	}
+	var b strings.Builder
+	svc.WriteMetrics(&b)
+	if !strings.Contains(b.String(), "marketplace_usage_database_up 0") {
+		t.Error("the outage is not in the metrics")
 	}
 }

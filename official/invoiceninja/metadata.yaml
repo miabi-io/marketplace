@@ -3,3 +3,4 @@ updates:
   # Even minors are nginx's stable line; odd ones are mainline.
   web:
     match: '^\d+\.\d*[02468]-alpine$'
+keywords: [freshbooks, quickbooks, stripe]

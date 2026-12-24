@@ -20,6 +20,20 @@ export function compactCount(n: number): string {
   return compact.format(n)
 }
 
+// A build between releases is versioned by git describe (0.3.7-5-gfe90c89) and has no release page.
+export function isReleaseVersion(version: string): boolean {
+  return /^\d+\.\d+\.\d+/.test(version) && !/-\d+-g[0-9a-f]+$/.test(version)
+}
+
+export function versionTag(version: string): string {
+  return /^\d/.test(version) ? `v${version}` : version
+}
+
+// Mirrors catalog.CategorySlug.
+export function categorySlug(category: string): string {
+  return category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
 export function isURL(s?: string): boolean {
   return !!s && (s.startsWith('http://') || s.startsWith('https://'))
 }

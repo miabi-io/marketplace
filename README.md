@@ -7,7 +7,7 @@ catalog into a local cache and serves it in the console).
 
 - **Git is the catalog**: templates under `official/` + `community/` are
   embedded at build time; merging to `main` regenerates the catalog so it always
-  matches the repo. An optional SQLite file holds only usage reports (see
+  matches the repo. An optional PostgreSQL database holds only usage reports (see
   [Install counts](#install-counts)).
 - **Two ways to consume it** — Miabi works with either:
   - **Hosted (recommended, Miabi's default):** `https://marketplace.miabi.io` —
@@ -73,19 +73,35 @@ interactive:
 
 ## Storefront
 
-A Vue 3 + Pinia SPA (`web/`) served by the same binary over Okapi's `WebFS`, at
-`/`, `/templates/{name}` and `/about`. Search is instant — results follow typing, with no
-submit button — and every filter is mirrored into the URL, so any result set is
-a shareable link.
+A Vue 3 + Pinia SPA (`web/`) served by the same binary, at `/`,
+`/categories/{slug}`, `/templates/{name}` and `/about`. Search is instant — results
+follow typing, with no submit button — and every filter is mirrored into the URL, so
+any result set is a shareable link.
 
-Because it renders client-side, a crawler that indexes the served HTML would see
-one generic head on every URL — which is how a template page ends up listed as a
-bare link with no title. The shell therefore carries a marked-off block of head
-tags (`<!-- seo:start -->` … `<!-- seo:end -->` in `web/index.html`) that
-`internal/seo` rewrites per request with the page's own title, description,
-canonical URL, Open Graph tags and JSON-LD. Titles are kept identical to the ones
-the SPA sets client-side, so the served HTML and the rendered DOM agree. The same
-package serves `/robots.txt` and a `/sitemap.xml` listing every template.
+Search runs in memory over the embedded catalog (`internal/catalog/search.go`). Every
+word must match the name, tags, category, `keywords` (`metadata.yaml`) or description, and results are ranked in that
+order. A word found in no template is treated as a typo and matched against similar
+names, tags and categories.
+
+### SEO
+
+`internal/seo` serves each page complete, so a crawler needs no JavaScript:
+
+- **Head:** the block between `<!-- seo:start -->` and `<!-- seo:end -->` in
+  `web/index.html` is replaced with the page's title, description, canonical URL, Open
+  Graph tags and JSON-LD. The SPA sets the same titles from `web/src/utils/titles.ts`;
+  change both together.
+- **Content:** `<div id="app">` is filled with the page's text, README and links
+  (`internal/seo/templates/body.html`). Vue replaces it on mount. A JSON seed next to it
+  answers the SPA's first API calls, so the page does not fall back to a loading state.
+- **Crawling:** `/sitemap.xml` lists every template and category with its last update.
+  `/robots.txt` blocks only the bulk endpoints; the rest of `/v1/` must stay fetchable
+  because the pages render from it, and `X-Robots-Tag: noindex` keeps it out of results.
+- **Status codes:** unknown URLs answer 404, and old `/?category=` links redirect to the
+  category page.
+
+A template's manifest `description` and `README.md` are its search listing, so write
+them for someone who has not heard of the app.
 
 Canonical URLs and the sitemap need an absolute origin, and a request's `Host`
 header is not trustworthy, so it comes from `MARKETPLACE_BASE_URL` (default
@@ -112,6 +128,7 @@ make bump T=<name>          # publish a new version with newer tags, keeping the
 make lock T="<name> ..."    # write release dates + image digests for new versions
 make check-images           # verify every installable image still resolves (ARGS=--strict)
 make e2e T=<name>           # install on a live Miabi, then clean up (MIABI_E2E_URL/TOKEN/WORKSPACE)
+make test-db                # every test, against a throwaway Postgres (needs Docker)
 make check                  # vet, test and lint, as CI does
 make help                   # every target
 ```
@@ -140,12 +157,17 @@ turns the sync off (embedded-only, air-gapped).
 Miabi servers that send [anonymous telemetry](https://docs.miabi.io/docs/operations/telemetry)
 report once a day, to `POST /v1/telemetry/templates`, how many installs of each
 public template exist (`active`) and how many were ever made (`installs`). The
-service keeps the reports in SQLite at `MARKETPLACE_DB_PATH` (the image sets
-`/data/marketplace.db`; mount a volume at `/data`) and every 15 minutes publishes
-the sums into listings, `/v1/catalog` and the `popularity` sort. Templates stay in
-git; the database holds usage only, so losing it resets the counts and nothing else.
-Unset `MARKETPLACE_DB_PATH` to run without it: the endpoint answers 503 and
-listings carry no counts.
+service keeps the reports in PostgreSQL and every 15 minutes publishes the sums into
+listings, `/v1/catalog` and the `popularity` sort. Templates stay in git; the database
+holds usage only.
+
+Set `MARKETPLACE_DATABASE_URL` (`postgres://user:password@host:5432/marketplace`) to turn
+it on; the tables are created on first connection. Without it the endpoint answers 503 and
+listings carry no counts, which is fine for a mirror or fork.
+
+The storefront does not depend on the database. If it is down, at startup or later, pages
+and the API keep working with the last known counts, reports get a 503, and the service
+retries every 30 seconds. `/healthz` stays green; alert on `marketplace_usage_database_up`.
 
 What gets published:
 
@@ -161,9 +183,10 @@ the request comes through a trusted proxy: private ranges by default, or the
 comma-separated CIDRs in `MARKETPLACE_TRUSTED_PROXIES`. `/metrics` counts accepted,
 rejected and rate-limited reports, and installations not counted yet.
 
-SQLite allows one writer, so run a **single replica**. Each night the service
-writes a consistent copy to `<MARKETPLACE_DB_PATH>.bak` and prunes old
-installations; a `daily` table keeps each template's published counts per day.
+Several replicas can share one database. The report limit is per replica. A daily job
+prunes old installations, and a `daily` table keeps each template's published counts per
+day. Back the database up like any other; lost counts rebuild in about two days as servers
+report again, but the daily history does not.
 
 ## Verified publishers
 

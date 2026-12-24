@@ -184,6 +184,19 @@ Miabi installs the pinned digest, so an install gets exactly the published
 image even if upstream later moves the tag. `make lock T=<name>` backfills dates
 and digests for a template's latest version.
 
+### Search keywords
+
+`keywords` in `metadata.yaml` makes a template findable by words its listing does not
+use: synonyms, use cases and the products it replaces.
+
+```yaml
+keywords: [dropbox, google drive, file sync]
+```
+
+List up to 12, in lowercase. Leave out words already in the name, tags or category, and
+only name a product the app can really stand in for. Keywords are
+not shown on the page. They rank below tags, so a direct match still comes first.
+
 ### Holding an image back
 
 When an update is deliberately skipped, record why in `metadata.yaml` so the

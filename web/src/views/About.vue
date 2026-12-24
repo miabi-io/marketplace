@@ -4,6 +4,8 @@ import { api } from '@/api/client'
 import type { BuildInfo, Page } from '@/api/types'
 import AppIcon from '@/components/AppIcon.vue'
 import CopyButton from '@/components/CopyButton.vue'
+import { isReleaseVersion, versionTag } from '@/utils/format'
+import { aboutTitle } from '@/utils/titles'
 
 const repoUrl = 'https://github.com/miabi-io/marketplace'
 const contributingUrl = `${repoUrl}/blob/main/CONTRIBUTING.md`
@@ -30,10 +32,10 @@ const statCards = computed(() => [
   { label: 'Categories', value: stats.value.categories },
 ])
 
-const isRelease = computed(() => !!build.value && build.value.version !== 'dev')
+const isRelease = computed(() => !!build.value && isReleaseVersion(build.value.version))
 const versionLabel = computed(() => {
   if (!build.value) return '—'
-  return isRelease.value ? `v${build.value.version}` : 'dev'
+  return versionTag(build.value.version)
 })
 const releaseUrl = computed(() => `${repoUrl}/releases/tag/${versionLabel.value}`)
 const commit = computed(() => (build.value && build.value.commit_id !== 'unknown' ? build.value.commit_id : ''))
@@ -59,7 +61,7 @@ const versionText = computed(() =>
 const totalOf = (r: PromiseSettledResult<Page>) => (r.status === 'fulfilled' ? r.value.total : undefined)
 
 onMounted(async () => {
-  document.title = 'About — Miabi Marketplace'
+  document.title = aboutTitle
   const [info, all, official, community, categories] = await Promise.allSettled([
     api.version(),
     api.search({ per_page: 1 }),

@@ -183,11 +183,11 @@ func (h *Handlers) Index(c *okapi.Context) error {
 }
 
 type ListTemplatesRequest struct {
-	Q                 string `query:"q" description:"Free-text search over name/description/tags."`
+	Q                 string `query:"q" description:"Free-text search over name, tags, category and description. Every word must match; misspelt words match near names and tags."`
 	Source            string `query:"source" enum:"official,community" description:"Filter by source."`
-	Category          string `query:"category" description:"Filter by category name."`
+	Category          string `query:"category" description:"Filter by category name or slug."`
 	Tag               string `query:"tag" description:"Filter by tag."`
-	Sort              string `query:"sort" enum:"name,updated,popularity" description:"Sort order; popularity ranks by active installs, then all-time installs."`
+	Sort              string `query:"sort" enum:"name,updated,popularity" description:"Sort order (default: best match for q, then featured); popularity ranks by active installs, then all-time installs."`
 	IncludeDeprecated bool   `query:"include_deprecated" description:"Also list deprecated templates (hidden by default)."`
 	Page              int    `query:"page" default:"1" description:"1-based page number."`
 	PerPage           int    `query:"per_page" default:"24" description:"Items per page (max 100; larger values are clamped)."`
@@ -226,7 +226,7 @@ func (h *Handlers) GetTemplate(c *okapi.Context, in *TemplateRequest) error {
 	if !vok {
 		return fail(c, http.StatusNotFound, "VERSION_NOT_FOUND", "template version not found")
 	}
-	return ok(c, detailOf(h.cat, t, ver))
+	return ok(c, DetailOf(h.cat, t, ver))
 }
 
 // VersionRequest identifies a specific template version by name + version path.
@@ -290,12 +290,8 @@ func (h *Handlers) Schema(c *okapi.Context) error {
 	return c.Data(http.StatusOK, "application/json; charset=utf-8", marketplace.TemplateSchema)
 }
 
+// Health ignores the usage database on purpose: losing it must not take the storefront out of rotation.
 func (h *Handlers) Health(c *okapi.Context) error {
-	if h.usage != nil {
-		if err := h.usage.Ping(c.Request().Context()); err != nil {
-			return c.JSON(http.StatusServiceUnavailable, HealthResponse{Status: "usage database unavailable"})
-		}
-	}
 	return c.JSON(http.StatusOK, HealthResponse{Status: "ok"})
 }
 
@@ -356,6 +352,7 @@ type Detail struct {
 	Readme   string             `json:"readme,omitempty"`
 	Versions []VersionRef       `json:"versions"`
 	Manifest *manifest.Manifest `json:"manifest"`
+	Related  []catalog.Listing  `json:"related"`
 }
 
 // VersionRef is one entry of a template's version history.
@@ -384,7 +381,9 @@ type VersionDetail struct {
 	Release  *catalog.Release  `json:"release,omitempty"`
 }
 
-func detailOf(cat *catalog.Catalog, t *catalog.Template, ver catalog.Version) Detail {
+const relatedLimit = 6
+
+func DetailOf(cat *catalog.Catalog, t *catalog.Template, ver catalog.Version) Detail {
 	refs := make([]VersionRef, 0, len(t.Versions))
 	for _, v := range t.Versions {
 		imgs := make([]VersionImage, 0, len(v.Manifest.Applications))
@@ -401,5 +400,6 @@ func detailOf(cat *catalog.Catalog, t *catalog.Template, ver catalog.Version) De
 		Readme:   t.Readme,
 		Versions: refs,
 		Manifest: ver.Manifest,
+		Related:  cat.Related(t, relatedLimit),
 	}
 }

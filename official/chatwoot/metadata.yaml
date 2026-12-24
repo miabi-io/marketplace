@@ -2,3 +2,4 @@ sourceRepo: https://github.com/chatwoot/chatwoot
 updates:
   postgres:
     hold: A PostgreSQL major upgrade needs a dump and restore; stay on pg17.
+keywords: [intercom, zendesk, freshdesk, ticketing]

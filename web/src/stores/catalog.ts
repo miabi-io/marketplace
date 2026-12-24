@@ -113,11 +113,6 @@ export const useCatalogStore = defineStore('catalog', () => {
     run(true)
   }
 
-  function setPage(value: number) {
-    page.value = Math.max(1, value)
-    run(true)
-  }
-
   function clearFilters() {
     q.value = ''
     source.value = ''
@@ -181,7 +176,6 @@ export const useCatalogStore = defineStore('catalog', () => {
     setCategory,
     setTag,
     setSort,
-    setPage,
     clearFilters,
     hydrate,
     loadCategories,

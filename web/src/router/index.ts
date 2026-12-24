@@ -5,6 +5,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: Home },
+    { path: '/categories/:category', name: 'category', component: Home },
     {
       path: '/templates/:name',
       name: 'template',
@@ -16,7 +17,7 @@ const router = createRouter({
   ],
   scrollBehavior(to, _from, saved) {
     if (saved) return saved
-    if (to.name === 'home' && to.query.page) return {}
+    if ((to.name === 'home' || to.name === 'category') && to.query.page) return {}
     return { top: 0 }
   },
 })

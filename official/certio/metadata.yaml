@@ -1,2 +1,3 @@
 featured: true
 sourceRepo: https://github.com/miabi-io/marketplace/tree/main/official/certio
+keywords: [certificate authority, ssl, x509, "let's encrypt", mtls]

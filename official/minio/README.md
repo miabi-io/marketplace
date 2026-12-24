@@ -16,5 +16,6 @@ High-performance, S3-compatible object storage with a web console.
 ## For existing installs
 
 Your data stays on the `data` volume. Keep backing it up. To move off MinIO,
-copy buckets to another S3-compatible store with an S3 client such as
-`mc mirror` or `rclone sync`, then point your applications at the new endpoint.
+install the **Silo** template, a maintained fork with the same API, or another
+S3-compatible store. Copy the buckets with an S3 client such as `mc mirror` or
+`rclone sync`, then point your applications at the new endpoint.

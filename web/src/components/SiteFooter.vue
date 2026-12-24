@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import type { BuildInfo } from '@/api/types'
+import { isReleaseVersion, versionTag } from '@/utils/format'
 
 const year = new Date().getFullYear()
 const siteUrl = 'https://miabi.io'
@@ -10,8 +11,8 @@ const githubUrl = 'https://github.com/miabi-io/miabi'
 const repoUrl = 'https://github.com/miabi-io/marketplace'
 
 const build = ref<BuildInfo | null>(null)
-const isRelease = computed(() => !!build.value && build.value.version !== 'dev')
-const versionLabel = computed(() => (isRelease.value ? `v${build.value!.version}` : 'dev'))
+const isRelease = computed(() => !!build.value && isReleaseVersion(build.value.version))
+const versionLabel = computed(() => versionTag(build.value?.version ?? 'dev'))
 const releaseUrl = computed(() => `${repoUrl}/releases/tag/${versionLabel.value}`)
 const buildTitle = computed(() => {
   const b = build.value

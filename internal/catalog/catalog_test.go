@@ -98,7 +98,7 @@ func TestSearchFilterAndPaginate(t *testing.T) {
 	if p.TotalPages < 2 {
 		t.Fatalf("expected multiple pages for %d templates at 5/page", p.Total)
 	}
-	if hit := c.Search(Query{Q: "nginx"}); hit.Total != 1 || hit.Items[0].Name != "nginx" {
+	if hit := c.Search(Query{Q: "nginx"}); hit.Total == 0 || hit.Items[0].Name != "nginx" {
 		t.Fatalf("search q=nginx: %+v", hit)
 	}
 }

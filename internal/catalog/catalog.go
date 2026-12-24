@@ -57,6 +57,8 @@ type Metadata struct {
 	DeprecationNote string `yaml:"deprecationNote" json:"deprecation_note,omitempty"`
 	// ReplacedBy names the template to suggest instead.
 	ReplacedBy string `yaml:"replacedBy" json:"replaced_by,omitempty"`
+	// Keywords are extra search terms the listing does not show: synonyms, use cases, products it replaces.
+	Keywords []string `yaml:"keywords" json:"keywords,omitempty"`
 	// Updates steers `outdated`/`bump` per application, keyed by template app name.
 	Updates map[string]UpdatePolicy `yaml:"updates" json:"-"`
 }
@@ -127,6 +129,7 @@ type Catalog struct {
 	stats       atomic.Pointer[Stats]
 	templates   []Template
 	byName      map[string]*Template
+	search      []searchDoc // parallel to templates
 	etag        string
 	generatedAt string
 }
@@ -189,6 +192,7 @@ func loadFS(fsys fs.FS) (*Catalog, error) {
 	c.byName = make(map[string]*Template, len(c.templates))
 	for i := range c.templates {
 		c.byName[c.templates[i].Name] = &c.templates[i]
+		c.search = append(c.search, newSearchDoc(c.templates[i].Listing(), c.templates[i].Meta.Keywords))
 	}
 	if err := c.crossCheck(); err != nil {
 		return nil, err
@@ -256,6 +260,9 @@ func loadTemplate(fsys fs.FS, source, name string) (*Template, error) {
 func (c *Catalog) crossCheck() error {
 	for _, t := range c.templates {
 		where := t.Source + "/" + t.Name
+		if err := checkKeywords(t.Meta.Keywords); err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
 		for app, p := range t.Meta.Updates {
 			if p.Match != "" {
 				if _, err := regexp.Compile(p.Match); err != nil {

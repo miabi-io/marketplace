@@ -37,6 +37,10 @@ const (
 	maxTemplates = 500
 	maxCount     = 1_000_000
 	retention    = 2 * 365 * 24 * time.Hour
+
+	recordTimeout = 5 * time.Second
+	jobTimeout    = 30 * time.Second
+	retryInterval = 30 * time.Second
 )
 
 type TemplateCount struct {
@@ -97,15 +101,12 @@ type Service struct {
 	rejected atomic.Int64
 	limited  atomic.Int64
 	heldBack atomic.Int64
-	backup   string
+	dbUp     atomic.Bool
 }
 
-// NewService keeps its nightly backup beside the database, at backupPath.
-func NewService(store *Store, backupPath string) *Service {
-	return &Service{store: store, limits: DefaultLimits, limiter: newLimiter(30, time.Hour), backup: backupPath}
+func NewService(store *Store) *Service {
+	return &Service{store: store, limits: DefaultLimits, limiter: newLimiter(30, time.Hour)}
 }
-
-func (s *Service) Ping(ctx context.Context) error { return s.store.Ping(ctx) }
 
 // Accept checks and stores one report; client is only used for rate limiting and never stored.
 func (s *Service) Accept(ctx context.Context, client string, r Report) error {
@@ -117,63 +118,88 @@ func (s *Service) Accept(ctx context.Context, client string, r Report) error {
 		s.rejected.Add(1)
 		return fmt.Errorf("%w: %v", ErrInvalidReport, err)
 	}
-	if err := s.store.Record(ctx, r); err != nil {
+	err := s.record(ctx, r)
+	// A client that hung up says nothing about the database.
+	if ctx.Err() == nil {
+		s.dbUp.Store(err == nil)
+	}
+	if err != nil {
 		return err
 	}
 	s.accepted.Add(1)
 	return nil
 }
 
-// Run publishes the counts into cat every interval and prunes and backs up once a day until ctx ends.
+func (s *Service) record(ctx context.Context, r Report) error {
+	ctx, cancel := context.WithTimeout(ctx, recordTimeout)
+	defer cancel()
+	if err := s.store.Migrate(ctx); err != nil {
+		return err
+	}
+	return s.store.Record(ctx, r)
+}
+
+// Run publishes the counts into cat every interval and prunes once a day until ctx ends.
 func (s *Service) Run(ctx context.Context, cat *catalog.Catalog, interval time.Duration) {
-	lastMaintenance := ""
+	lastPrune := ""
 	for {
-		s.publish(ctx, cat)
-		// Also at startup, so a service redeployed every day still gets its prune and backup.
-		if day := time.Now().UTC().Format(time.DateOnly); day != lastMaintenance {
-			s.maintain(ctx)
-			lastMaintenance = day
+		wait := interval
+		if err := s.publish(ctx, cat); err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			// The catalog keeps the last counts it was given.
+			logger.Warn("install counts not refreshed", "error", err, "retry_in", retryInterval)
+			wait = min(interval, retryInterval)
+		} else if day := time.Now().UTC().Format(time.DateOnly); day != lastPrune && s.prune(ctx) {
+			lastPrune = day
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(interval):
+		case <-time.After(wait):
 		}
 	}
 }
 
-func (s *Service) publish(ctx context.Context, cat *catalog.Catalog) {
+func (s *Service) publish(ctx context.Context, cat *catalog.Catalog) (err error) {
+	ctx, cancel := context.WithTimeout(ctx, jobTimeout)
+	defer cancel()
+	defer func() { s.dbUp.Store(err == nil) }()
+
+	if err := s.store.Migrate(ctx); err != nil {
+		return err
+	}
 	stats, err := s.store.Aggregate(ctx, s.limits)
 	if err != nil {
-		logger.Warn("install counts not refreshed", "error", err)
-		return
+		return err
 	}
 	now := time.Now().UTC()
 	cat.SetStats(catalog.NewStats(now, stats))
-	if n, err := s.store.HeldBack(ctx, s.limits); err == nil {
-		s.heldBack.Store(n)
-	}
-	installations, err := s.store.Installations(ctx, s.limits)
-	if err == nil {
-		err = s.store.SaveDay(ctx, now.Format(time.DateOnly), stats, installations)
-	}
+	n, err := s.store.HeldBack(ctx, s.limits)
 	if err != nil {
-		logger.Warn("daily install history not saved", "error", err)
+		return err
 	}
+	s.heldBack.Store(n)
+	installations, err := s.store.Installations(ctx, s.limits)
+	if err != nil {
+		return err
+	}
+	return s.store.SaveDay(ctx, now.Format(time.DateOnly), stats, installations)
 }
 
-func (s *Service) maintain(ctx context.Context) {
-	if n, err := s.store.Prune(ctx, time.Now().Add(-retention)); err != nil {
+func (s *Service) prune(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, jobTimeout)
+	defer cancel()
+	n, err := s.store.Prune(ctx, time.Now().Add(-retention))
+	if err != nil {
 		logger.Warn("usage prune failed", "error", err)
-	} else if n > 0 {
+		return false
+	}
+	if n > 0 {
 		logger.Info("forgot silent installations", "count", n)
 	}
-	if s.backup == "" {
-		return
-	}
-	if err := s.store.Backup(ctx, s.backup); err != nil {
-		logger.Warn("usage database backup failed", "path", s.backup, "error", err)
-	}
+	return true
 }
 
 func (s *Service) WriteMetrics(w io.Writer) {
@@ -182,6 +208,13 @@ func (s *Service) WriteMetrics(w io.Writer) {
 	fmt.Fprintf(w, "marketplace_usage_reports_total{outcome=\"accepted\"} %d\n", s.accepted.Load())
 	fmt.Fprintf(w, "marketplace_usage_reports_total{outcome=\"rejected\"} %d\n", s.rejected.Load())
 	fmt.Fprintf(w, "marketplace_usage_reports_total{outcome=\"rate_limited\"} %d\n", s.limited.Load())
+	up := 0
+	if s.dbUp.Load() {
+		up = 1
+	}
+	fmt.Fprint(w, "# HELP marketplace_usage_database_up Whether the last use of the usage database succeeded.\n")
+	fmt.Fprint(w, "# TYPE marketplace_usage_database_up gauge\n")
+	fmt.Fprintf(w, "marketplace_usage_database_up %d\n", up)
 	fmt.Fprint(w, "# HELP marketplace_usage_installations_held_back Installations not counted yet: seen on too few days.\n")
 	fmt.Fprint(w, "# TYPE marketplace_usage_installations_held_back gauge\n")
 	fmt.Fprintf(w, "marketplace_usage_installations_held_back %d\n", s.heldBack.Load())

@@ -10,7 +10,7 @@ PORT       ?= 8088
 WEB_DIR       := web
 EMBED_WEB_DIR := internal/web/dist
 
-.PHONY: run serve generate lock lint lint-strict outdated freshness bump check-images e2e build build-ui build-all dev-ui test vet check tidy docker help
+.PHONY: run serve generate lock lint lint-strict outdated freshness bump check-images e2e build build-ui build-all dev-ui test test-db vet check tidy docker help
 
 run: ## Serve the API + storefront (MARKETPLACE_PORT to override :8088)
 	MARKETPLACE_PORT=$(PORT) go run -ldflags "$(LDFLAGS)" ./cmd/marketplace server
@@ -60,8 +60,17 @@ build-all: build-ui build ## Build the storefront and the server binary
 dev-ui: ## Run the Vite dev server (proxies /v1 -> :8088)
 	npm --prefix $(WEB_DIR) run dev
 
-test: ## Run tests
+test: ## Run tests (the database ones skip; see test-db)
 	go test ./...
+
+TEST_PG_PORT ?= 55440
+test-db: ## Run every test against a throwaway Postgres
+	@docker rm -f marketplace-test-pg >/dev/null 2>&1 || true
+	docker run -d --rm --name marketplace-test-pg -e POSTGRES_USER=marketplace -e POSTGRES_PASSWORD=marketplace \
+		-p $(TEST_PG_PORT):5432 postgres:18-alpine >/dev/null
+	@until docker exec marketplace-test-pg pg_isready -h 127.0.0.1 -U marketplace >/dev/null 2>&1; do sleep 0.5; done
+	MARKETPLACE_TEST_DATABASE_URL="postgres://marketplace:marketplace@localhost:$(TEST_PG_PORT)/marketplace?sslmode=disable" \
+		go test -count=1 ./... ; status=$$?; docker rm -f marketplace-test-pg >/dev/null; exit $$status
 
 vet: ## Static analysis
 	go vet ./...
