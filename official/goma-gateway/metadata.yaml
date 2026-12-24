@@ -1,2 +1,3 @@
 featured: true
 sourceRepo: https://github.com/miabi-io/marketplace/tree/main/official/goma-gateway
+keywords: [traefik, kong, nginx, load balancer, ingress, api management]

@@ -31,7 +31,7 @@ import (
 func registerUsage(app *okapi.Okapi, h *Handlers) {
 	app.Post("/v1/telemetry/templates", h.ReportUsage,
 		okapi.DocSummary("Report template usage"),
-		okapi.Description("Miabi's anonymous daily report: per public template, how many installs exist and how many were ever made, under a hashed installation ID. A template's counts are published once three installations that reported on at least two days list it. Answers 204; 503 when this server keeps no usage database."),
+		okapi.Description("Miabi's anonymous daily report: per public template, how many installs exist and how many were ever made, under a hashed installation ID. A template's counts are published once three installations that reported on at least two days list it. Answers 204; 503 when this server keeps no usage database or cannot reach it."),
 		okapi.Tag("telemetry"),
 		okapi.DocRequestBody(&usage.Report{}),
 		okapi.DocResponse(http.StatusNoContent, nil),
@@ -63,7 +63,7 @@ func (h *Handlers) ReportUsage(c *okapi.Context) error {
 		return fail(c, http.StatusBadRequest, "INVALID_REPORT", err.Error())
 	case err != nil:
 		logger.Error("usage report not stored", "error", err)
-		return fail(c, http.StatusInternalServerError, "INTERNAL", "the report could not be stored")
+		return fail(c, http.StatusServiceUnavailable, "USAGE_UNAVAILABLE", "the report could not be stored")
 	}
 	return c.String(http.StatusNoContent, "")
 }

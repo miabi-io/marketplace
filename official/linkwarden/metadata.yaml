@@ -2,3 +2,4 @@ sourceRepo: https://github.com/miabi-io/marketplace/tree/main/official/linkwarde
 updates:
   meilisearch:
     hold: Pinned to the version Linkwarden's upstream compose ships; Linkwarden's search client tracks it.
+keywords: [raindrop, pocket, web archive]

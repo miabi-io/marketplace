@@ -1,5 +1,5 @@
 {
-  "etag": "\"488ac3a21cb333df5f150e0d0bdf89d151f159e5547b172c4b9e55c671bcdc7c\"",
+  "etag": "\"a839f750664a553e824593807d4850cbe090e8bc906da06e41629957caa9a9f0\"",
   "generatedAt": "",
   "templates": [
     {
@@ -1250,6 +1250,20 @@
           "version": "1.0.0",
           "digest": "sha256:e5b5a3983a41acc27753c1ac97b1b72557b176f0db08d5f2eb36c83069120fea",
           "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "silo",
+      "slug": "silo",
+      "source": "official",
+      "display_name": "Silo",
+      "category": "Storage",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:09d4f33eebbe14ee8c4974f98859918219aacc98e17baf21ad098cccc847fc59",
+          "released": "2026-12-24"
         }
       ]
     },

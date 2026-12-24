@@ -2,3 +2,4 @@ sourceRepo: https://github.com/langfuse/langfuse
 updates:
   clickhouse:
     hold: Pinned to the ClickHouse version Langfuse's upstream compose ships.
+keywords: [langsmith, llmops, monitoring]

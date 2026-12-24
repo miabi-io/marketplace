@@ -14,10 +14,27 @@ export class ApiError extends Error {
   }
 }
 
+// The server embeds the page's first responses; each is used once so later visits refetch.
+const seed: Record<string, unknown> = (() => {
+  try {
+    return JSON.parse(document.getElementById('seed')?.textContent ?? '{}')
+  } catch {
+    return {}
+  }
+})()
+
 async function get<T>(path: string, params?: Record<string, string | number | undefined>, signal?: AbortSignal): Promise<T> {
   const url = new URL(BASE + path, window.location.origin)
   for (const [k, v] of Object.entries(params ?? {})) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v))
+  }
+  // Sorted to match the key order of Go's url.Values.Encode.
+  url.searchParams.sort()
+  const key = url.pathname + url.search
+  if (key in seed) {
+    const data = seed[key] as T
+    delete seed[key]
+    return data
   }
   const res = await fetch(url, { signal, headers: { Accept: 'application/json' } })
   const body = (await res.json().catch(() => null)) as Envelope<T> | null

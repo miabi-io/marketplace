@@ -306,3 +306,63 @@ pre {
   white-space: nowrap;
   border: 0;
 }
+
+/* Server-rendered content (internal/seo), visible until the app mounts. */
+.prerender .pre-nav {
+  display: flex;
+  gap: 20px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.prerender main {
+  padding-top: 32px;
+  padding-bottom: 48px;
+  color: var(--text-secondary);
+}
+.prerender h1,
+.prerender h2,
+.prerender h3 {
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.prerender h1 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.prerender h2 {
+  margin-top: 28px;
+  font-size: 20px;
+}
+.prerender section h3 {
+  margin-top: 20px;
+}
+.prerender p,
+.prerender ul,
+.prerender ol,
+.prerender pre {
+  margin-top: 10px;
+}
+.prerender section ul,
+.prerender section ol {
+  padding-left: 22px;
+}
+.prerender pre {
+  overflow-x: auto;
+}
+.prerender .pre-chips,
+.prerender .pre-grid {
+  padding: 0;
+  list-style: none;
+}
+.prerender .pre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.prerender .pre-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  gap: 16px;
+}
+.prerender .pre-grid .card {
+  padding: 18px;
+}

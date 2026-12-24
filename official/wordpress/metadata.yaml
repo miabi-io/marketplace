@@ -3,3 +3,4 @@ updates:
   # A PHP minor change can break plugins, so it is a deliberate, separate bump.
   wordpress:
     match: '^\d+\.\d+-php8\.3-apache$'
+keywords: [website builder, wix, squarespace, blogging, woocommerce, ecommerce]

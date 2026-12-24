@@ -11,12 +11,9 @@ const emit = defineEmits<{ category: [string]; source: [string] }>()
 
 const VISIBLE = 8
 const expanded = ref(false)
-const shown = computed(() =>
-  expanded.value || props.categories.length <= VISIBLE
-    ? props.categories
-    : props.categories.slice(0, VISIBLE),
+const hiddenCount = computed(() =>
+  expanded.value ? 0 : props.categories.filter((c, i) => i >= VISIBLE && c.slug !== props.category).length,
 )
-const hiddenCount = computed(() => Math.max(0, props.categories.length - shown.value.length))
 </script>
 
 <template>
@@ -48,18 +45,20 @@ const hiddenCount = computed(() => Math.max(0, props.categories.length - shown.v
       role="group"
       aria-label="Filter by category"
     >
-      <button
-        v-for="c in shown"
-        :key="c.category"
-        type="button"
+      <!-- Links, and hidden rather than left out, so crawlers reach every category page. -->
+      <a
+        v-for="(c, i) in categories"
+        v-show="expanded || i < VISIBLE || category === c.slug"
+        :key="c.slug"
         class="chip"
-        :class="{ active: category === c.category }"
-        :aria-pressed="category === c.category"
-        @click="emit('category', c.category)"
+        :class="{ active: category === c.slug }"
+        :aria-current="category === c.slug ? 'page' : undefined"
+        :href="`/categories/${c.slug}`"
+        @click.exact.prevent="emit('category', c.slug)"
       >
         {{ c.category }}
         <span class="count">{{ c.count }}</span>
-      </button>
+      </a>
       <button
         v-if="hiddenCount > 0 || expanded"
         type="button"

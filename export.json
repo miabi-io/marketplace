@@ -1,5 +1,5 @@
 {
-  "etag": "\"488ac3a21cb333df5f150e0d0bdf89d151f159e5547b172c4b9e55c671bcdc7c\"",
+  "etag": "\"a839f750664a553e824593807d4850cbe090e8bc906da06e41629957caa9a9f0\"",
   "generatedAt": "",
   "templates": [
     {
@@ -1152,7 +1152,8 @@
         }
       ],
       "deprecated": true,
-      "deprecation_note": "MinIO no longer publishes public container images, so new installs can't pull them. Existing installs keep running."
+      "deprecation_note": "MinIO no longer publishes public container images, so new installs can't pull them. Existing installs keep running.",
+      "replaced_by": "silo"
     },
     {
       "name": "mongo-express",
@@ -1707,6 +1708,24 @@
             "released": "2026-12-21",
             "images": {
               "searxng": "sha256:2b47da01dfc34514f5ccd2f1e20e0577393ab357647e1aeeef3154b8b34275e7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "silo",
+      "slug": "silo",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:09d4f33eebbe14ee8c4974f98859918219aacc98e17baf21ad098cccc847fc59",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: silo\n  displayName: Silo\n  version: 1.0.0\n  description: S3-compatible object storage with a full web console. A community-maintained fork of MinIO that keeps its API and data format.\n  category: Storage\n  icon: https://raw.githubusercontent.com/pgsty/silo/main/.github/silo.svg\n  homepage: https://silo.pgsty.com\n  tags: [storage, s3, object-storage, minio]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: root_user\n    label: Root user\n    help: The administrator's username, also usable as an S3 access key (3+ characters).\n    type: string\n    default: siloadmin\n    pattern: \"^[^=,]{3,}$\"\n    required: true\n  - key: root_password\n    label: Root password\n    help: The administrator's password, also the matching S3 secret key (8+ characters). Leave blank to auto-generate.\n    type: password\n    generate: true\n    length: 24\n    required: true\n  - key: console_url\n    label: Console URL\n    help: Optional. The address the web console is served on. Browsers that open the S3 address are sent here.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://console.example.com\n  - key: s3_url\n    label: S3 API URL\n    help: Optional. The address S3 clients outside the workspace connect to. Use a different hostname from the console.\n    type: string\n    pattern: \"^(https?://.+)?$\"\n    placeholder: https://s3.example.com\nvolumes:\n  - name: data\napplications:\n  - name: silo\n    primary: true\n    image: pgsty/silo\n    tag: \"RELEASE.2026-12-16T00-00-00Z\"\n    command: [\"server\", \"/data\", \"--console-address\", \":9001\"]\n    # Two servers must not write to one drive, so the old one stops first.\n    strategy: recreate\n    ports:\n      - container: 9000\n        scheme: http\n      - container: 9001\n        scheme: http\n    env:\n      # Silo keeps MinIO's variable names.\n      MINIO_ROOT_USER: \"{{ .inputs.root_user }}\"\n      MINIO_ROOT_PASSWORD: \"{{ .inputs.root_password }}\"\n      MINIO_BROWSER_REDIRECT_URL: \"{{ .inputs.console_url }}\"\n    secretEnv:\n      - MINIO_ROOT_PASSWORD\n    mounts:\n      - volume: data\n        path: /data\n    healthcheck:\n      type: http\n      path: /minio/health/live\n      port: 9000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 15\n\n# Created on install when the URL's domain belongs to this workspace; skipped with a warning otherwise.\nroutes:\n  - app: silo\n    host: \"{{ .inputs.console_url }}\"\n    port: 9001\n  - app: silo\n    host: \"{{ .inputs.s3_url }}\"\n    port: 9000\n",
+          "release": {
+            "released": "2026-12-24",
+            "images": {
+              "silo": "sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f"
             }
           }
         }

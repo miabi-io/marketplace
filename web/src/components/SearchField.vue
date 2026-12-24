@@ -94,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .lead {
-  padding-left: 16px;
+  margin-left: 16px;
   font-size: 20px;
   color: var(--text-muted);
 }

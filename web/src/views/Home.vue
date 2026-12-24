@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, watch, watchEffect } from 'vue'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useCatalogStore } from '@/stores/catalog'
 import SearchField from '@/components/SearchField.vue'
 import FilterChips from '@/components/FilterChips.vue'
@@ -8,6 +8,7 @@ import TemplateCard from '@/components/TemplateCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { categoryTitle, homeTitle } from '@/utils/titles'
 
 const store = useCatalogStore()
 const route = useRoute()
@@ -18,52 +19,62 @@ const query = computed({
   set: (v: string) => store.setQuery(v),
 })
 
+const categoryLabel = computed(
+  () => store.categories.find((c) => c.slug === store.category)?.category ?? store.category,
+)
+
 // replace, not push, so typing does not fill the back stack.
 function syncURL() {
+  void router.replace(location(store.page))
+}
+
+function location(page: number): RouteLocationRaw {
   const q: Record<string, string> = {}
   if (store.q) q.q = store.q
   if (store.source) q.source = store.source
-  if (store.category) q.category = store.category
   if (store.tag) q.tag = store.tag
   if (store.sort) q.sort = store.sort
-  if (store.page > 1) q.page = String(store.page)
-  void router.replace({ name: 'home', query: q })
+  if (page > 1) q.page = String(page)
+  return store.category
+    ? { name: 'category', params: { category: store.category }, query: q }
+    : { name: 'home', query: q }
 }
 
 watch(() => [store.q, store.source, store.category, store.tag, store.sort, store.page], syncURL)
 
-const sortOptions = [
-  { value: '', label: 'Featured' },
+const sortOptions = computed(() => [
+  { value: '', label: store.q ? 'Best match' : 'Featured' },
   { value: 'popularity', label: 'Most installed' },
   { value: 'updated', label: 'Recently updated' },
   { value: 'name', label: 'Name' },
-]
+])
 
-watch(
-  () => route.query,
-  (q) => {
-    if (route.name !== 'home') return
-    store.hydrate({
-      q: (q.q as string) || '',
-      source: (q.source as string) || '',
-      category: (q.category as string) || '',
-      tag: (q.tag as string) || '',
-      sort: (q.sort as string) || '',
-      page: Number(q.page) || 1,
-    })
-  },
-)
+function hydrateFromRoute() {
+  if (route.name !== 'home' && route.name !== 'category') return
+  const q = route.query
+  store.hydrate({
+    q: (q.q as string) || '',
+    source: (q.source as string) || '',
+    category: ((route.params.category as string) || '').toLowerCase(),
+    tag: (q.tag as string) || '',
+    sort: (q.sort as string) || '',
+    page: Number(q.page) || 1,
+  })
+}
+
+watch(() => route.fullPath, hydrateFromRoute)
+
+watchEffect(() => {
+  if (route.name === 'category') {
+    if (categoryLabel.value) document.title = categoryTitle(categoryLabel.value)
+  } else if (route.name === 'home') {
+    const plain = Object.keys(route.query).every((k) => k === 'page')
+    document.title = homeTitle(plain ? store.page : 1)
+  }
+})
 
 onMounted(() => {
-  document.title = 'Miabi Marketplace — official & community app templates'
-  store.hydrate({
-    q: (route.query.q as string) || '',
-    source: (route.query.source as string) || '',
-    category: (route.query.category as string) || '',
-    tag: (route.query.tag as string) || '',
-    sort: (route.query.sort as string) || '',
-    page: Number(route.query.page) || 1,
-  })
+  hydrateFromRoute()
   void store.loadCategories()
 })
 
@@ -78,8 +89,18 @@ const countLabel = computed(() => {
 <template>
   <section class="hero">
     <div class="container">
-      <h1>Deploy anything on Miabi</h1>
-      <p class="sub">
+      <h1>{{ store.category ? `Self-hosted ${categoryLabel} apps` : 'Deploy anything on Miabi' }}</h1>
+      <p
+        v-if="store.category"
+        class="sub"
+      >
+        Official and community {{ categoryLabel }} templates, installed in one click with managed
+        dependencies wired for you.
+      </p>
+      <p
+        v-else
+        class="sub"
+      >
         Official and community templates — apps, databases and full stacks, installed in one click
         with managed dependencies wired for you.
       </p>
@@ -191,20 +212,36 @@ const countLabel = computed(() => {
       class="pager"
       aria-label="Pagination"
     >
+      <RouterLink
+        v-if="store.page > 1"
+        class="btn btn-secondary btn-sm"
+        rel="prev"
+        :to="location(store.page - 1)"
+      >
+        <AppIcon name="chevron-left" /> Previous
+      </RouterLink>
       <button
+        v-else
         class="btn btn-secondary btn-sm"
         type="button"
-        :disabled="store.page <= 1"
-        @click="store.setPage(store.page - 1)"
+        disabled
       >
         <AppIcon name="chevron-left" /> Previous
       </button>
       <span class="pos">Page {{ store.page }} of {{ store.totalPages }}</span>
+      <RouterLink
+        v-if="store.page < store.totalPages"
+        class="btn btn-secondary btn-sm"
+        rel="next"
+        :to="location(store.page + 1)"
+      >
+        Next <AppIcon name="chevron-right" />
+      </RouterLink>
       <button
+        v-else
         class="btn btn-secondary btn-sm"
         type="button"
-        :disabled="store.page >= store.totalPages"
-        @click="store.setPage(store.page + 1)"
+        disabled
       >
         Next <AppIcon name="chevron-right" />
       </button>

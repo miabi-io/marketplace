@@ -18,14 +18,15 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/jkaninda/okapi"
 	"github.com/miabi-io/marketplace/internal/catalog"
+	"github.com/miabi-io/marketplace/internal/pgtest"
 	"github.com/miabi-io/marketplace/internal/usage"
 )
 
@@ -42,13 +43,13 @@ func TestUsageEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := usage.Open(filepath.Join(t.TempDir(), "usage.db"))
+	store, err := usage.Open(context.Background(), pgtest.URL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
 	app := okapi.New()
-	Register(app, cat, usage.NewService(store, ""))
+	Register(app, cat, usage.NewService(store))
 
 	valid := `{"schema":1,"installation_id":"` + strings.Repeat("ab", 32) + `","templates":[{"name":"ghost","installs":2,"active":1}]}`
 	cases := []struct {
@@ -65,10 +66,34 @@ func TestUsageEndpoint(t *testing.T) {
 			t.Errorf("POST %.40s… = %d, want %d", c.body, got, c.want)
 		}
 	}
+}
+
+func TestStorefrontOutlivesTheUsageDatabase(t *testing.T) {
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := `{"schema":1,"installation_id":"` + strings.Repeat("ab", 32) + `"}`
 
 	off := okapi.New()
 	Register(off, cat, nil)
 	if got := post(off, valid); got != http.StatusServiceUnavailable {
 		t.Errorf("without a database = %d, want 503", got)
+	}
+
+	store, err := usage.Open(context.Background(), "postgres://nobody@127.0.0.1:1/none?sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	down := okapi.New()
+	Register(down, cat, usage.NewService(store))
+	if got := post(down, valid); got != http.StatusServiceUnavailable {
+		t.Errorf("report while the database is down = %d, want 503", got)
+	}
+	for _, path := range []string{"/healthz", "/metrics", "/v1/catalog"} {
+		if rec := get(down, path, ""); rec.Code != http.StatusOK {
+			t.Errorf("%s while the database is down = %d, want 200", path, rec.Code)
+		}
 	}
 }

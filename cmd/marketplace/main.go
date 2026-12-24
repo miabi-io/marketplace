@@ -36,7 +36,6 @@ import (
 	"github.com/miabi-io/marketplace/internal/catalog"
 	"github.com/miabi-io/marketplace/internal/seo"
 	"github.com/miabi-io/marketplace/internal/usage"
-	"github.com/miabi-io/marketplace/internal/web"
 )
 
 func main() {
@@ -144,14 +143,20 @@ func serve(cli *okapicli.CLI) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var usageSvc *usage.Service
-	if path := strings.TrimSpace(os.Getenv("MARKETPLACE_DB_PATH")); path != "" {
-		store, err := usage.Open(path)
+	if url := strings.TrimSpace(os.Getenv("MARKETPLACE_DATABASE_URL")); url != "" {
+		store, err := usage.Open(ctx, url)
 		if err != nil {
 			return err
 		}
-		defer store.Close()
-		usageSvc = usage.NewService(store, path+".bak")
+		// Closing the pool waits for running queries, so cancel them first.
+		defer func() {
+			cancel()
+			store.Close()
+		}()
+		usageSvc = usage.NewService(store)
 		go usageSvc.Run(ctx, cat, 15*time.Minute)
+	} else {
+		logger.Info("install counts are off: MARKETPLACE_DATABASE_URL is not set")
 	}
 	app := cli.Okapi()
 	app.WithPort(port)
@@ -171,14 +176,7 @@ func serve(cli *okapicli.CLI) error {
 		UI: okapi.ScalarUI,
 	})
 	api.Register(app, cat, usageSvc)
-	// Registered before the file server so these paths reach the SEO handlers.
 	seo.Register(app, cat, os.Getenv("MARKETPLACE_BASE_URL"))
-	// Registered last so every API route keeps precedence; unmatched paths fall back to index.html.
-	app.WebFS("/", web.Assets, okapi.WebConfig{
-		Root:    "dist",
-		Exclude: []string{"/v1", "/docs", "/healthz", "/metrics"},
-		MaxAge:  365 * 24 * time.Hour,
-	})
 	return cli.RunServer(&okapicli.RunOptions{
 		ShutdownTimeout: 15 * time.Second,
 		OnStarted: func() {

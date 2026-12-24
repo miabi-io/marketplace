@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { marked } from 'marked'
+import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
 
 const props = defineProps<{ source: string }>()
+
+// One level down, so the page keeps a single h1; internal/seo does the same.
+const marked = new Marked({
+  walkTokens(token) {
+    if (token.type === 'heading' && token.depth < 6) token.depth++
+  },
+})
 
 // READMEs are community-contributed: sanitize before v-html.
 const html = computed(() => {
@@ -27,20 +34,20 @@ const html = computed(() => {
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.md :deep(h1),
 .md :deep(h2),
-.md :deep(h3) {
+.md :deep(h3),
+.md :deep(h4) {
   color: var(--text-primary);
   line-height: 1.3;
   margin: 24px 0 10px;
 }
-.md :deep(h1) {
+.md :deep(h2) {
   font-size: 20px;
 }
-.md :deep(h2) {
+.md :deep(h3) {
   font-size: 17px;
 }
-.md :deep(h3) {
+.md :deep(h4) {
   font-size: 15px;
 }
 .md :deep(p),
