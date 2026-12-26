@@ -160,6 +160,7 @@ func TestReleaseValidation(t *testing.T) {
 		"unknown field":          "notez: typo\n",
 		"bad date":               "released: yesterday\n",
 		"bad digest":             "images:\n  app: latest\n",
+		"unknown job":            "jobImages:\n  other: sha256:" + strings.Repeat("b", 64) + "\n",
 		"unknown app":            "images:\n  other: sha256:" + strings.Repeat("b", 64) + "\n",
 		"requiresFrom missing":   "requiresFrom: 0.9.0\n",
 		"requiresFrom not older": "requiresFrom: 2.0.0\n",

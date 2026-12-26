@@ -1,5 +1,5 @@
 {
-  "etag": "\"4a1c0c58712e02edb2d60648e6858585215ad867253c111d19a9be942b061e32\"",
+  "etag": "\"d6a2a6498a514207179e59080a613918d56e718e79dac575f0c0c6de2f63523d\"",
   "generatedAt": "",
   "templates": [
     {
@@ -324,6 +324,11 @@
       "display_name": "Firefly III",
       "category": "Finance",
       "versions": [
+        {
+          "version": "1.1.0",
+          "digest": "sha256:1e5eb0c7f27fb3c599a91fc36e7d1054ee7fab628102ebf6f900f7aeea5fdd0b",
+          "released": "2026-12-26"
+        },
         {
           "version": "1.0.0",
           "digest": "sha256:d9aed9fd7d2d81ca06d62e08fac373b12998f115897968b69b1c8d096d90b524",
@@ -1048,6 +1053,11 @@
       "display_name": "OpenStatus",
       "category": "Monitoring",
       "versions": [
+        {
+          "version": "1.1.0",
+          "digest": "sha256:5cea716af984723a129555c1170f4e4878c674538138d76af78c2bcdcaaaf739",
+          "released": "2026-12-26"
+        },
         {
           "version": "1.0.0",
           "digest": "sha256:44ef773b2e8a72ddddab94c661af6d367b07a6d6a717e2d6406e1cacdfbe1185",

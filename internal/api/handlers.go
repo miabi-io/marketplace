@@ -387,7 +387,7 @@ func DetailOf(cat *catalog.Catalog, t *catalog.Template, ver catalog.Version) De
 	refs := make([]VersionRef, 0, len(t.Versions))
 	for _, v := range t.Versions {
 		imgs := make([]VersionImage, 0, len(v.Manifest.Applications))
-		for _, a := range v.Manifest.Applications {
+		for _, a := range catalog.ImageSpecs(v.Manifest) {
 			imgs = append(imgs, VersionImage{App: a.Name, Image: a.Image, Tag: a.Tag})
 		}
 		refs = append(refs, VersionRef{Version: v.Version, Digest: v.Digest, Release: v.Release, Images: imgs})

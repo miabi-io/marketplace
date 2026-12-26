@@ -167,6 +167,7 @@ type Listing struct {
 	Databases       int                `json:"databases"`
 	Volumes         int                `json:"volumes"`
 	Configs         int                `json:"configs"`
+	Jobs            int                `json:"jobs"`
 	DBOnly          bool               `json:"db_only"`
 	Updated         string             `json:"updated,omitempty"`
 	Deprecated      bool               `json:"deprecated,omitempty"`
@@ -188,7 +189,7 @@ func (t *Template) Listing() Listing {
 		Homepage: m.Metadata.Homepage, Author: m.Metadata.Author, Source: t.Source,
 		Featured: t.Meta.Featured, Verified: t.Meta.Verified, Version: m.Metadata.Version, Versions: vers,
 		Applications: len(m.Applications), Databases: len(m.Databases), Volumes: len(m.Volumes),
-		Configs: len(m.Configs),
+		Configs: len(m.Configs), Jobs: len(m.Jobs),
 		DBOnly:  m.IsDatabaseOnly(),
 		Updated: t.Latest().Info().Released, Deprecated: t.Meta.Deprecated,
 		DeprecationNote: t.Meta.DeprecationNote, ReplacedBy: t.Meta.ReplacedBy,

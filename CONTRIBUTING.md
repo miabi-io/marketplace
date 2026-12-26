@@ -135,6 +135,27 @@ shipping one in the repo. A mount sets **exactly one** of `volume` or `config`;
 object at 500 KB. An issue body holds at most 65,536 characters, which bounds a
 submitted manifest.
 
+A template may also declare **`jobs`**: a migration before each release, a
+follow-up after it, or a scheduled task. Use one instead of a one-shot app or a
+container running `crond`:
+
+```yaml
+jobs:
+  - name: migrate               # lowercase [a-z0-9-], unique in the template
+    app: web                    # an application of this template
+    runPolicy: beforeRelease    # or onRelease, or `schedule: "0 3 * * *"` (UTC)
+    command: ["bin/migrate"]    # not interpolated; pass values through env
+    timeoutSeconds: 600         # required with beforeRelease
+    backoffLimit: 3
+```
+
+A job runs in its app's image and with its app's variables unless it sets
+`image` + `tag`, `env` or `inheritEnv: false`. Set `minMiabi: "1.10.40"`: older
+servers skip the version. Let a job inherit database variables from its app
+rather than repeating them, because an upgrade can't resolve `{{ .databases.* }}`
+again. The [authoring guide](https://docs.miabi.io/docs/marketplace/creating-a-template#jobs)
+lists every field.
+
 - Maintainers can still push template changes on a branch in this repo; the
   issue-form rule applies to forks.
 
@@ -150,6 +171,9 @@ make bump T=grafana ARGS=--major                        # cross a major (marked 
 make bump T=posta ARGS="--set server=0.19.0,worker=0.19.0"
 make generate
 ```
+
+A job with its own image is addressed as `job/<name>`, here and in the
+**Update a template** form: `--set job/migrate=1.4.0`.
 
 It copies the latest version, retags the images (keeping comments and layout),
 and writes a `release.yaml` with the date, the image changes as notes, and the
@@ -170,6 +194,8 @@ requiresFrom: 1.4.0     # installs older than this must upgrade to 1.4.0 first
 deprecated: false       # hide this version from new installs
 images:                 # app name -> digest the tag resolved to when published
   nextcloud: sha256:…
+jobImages:              # job name -> digest, for jobs that set their own image
+  migrate: sha256:…
 ```
 
 Before merging a major bump, read the upstream upgrade notes and replace the
@@ -210,6 +236,8 @@ updates:
     match: '^\d+\.\d+-php8\.3-apache$'   # only tags on this PHP line
 ```
 
+A job's image uses its `job/<name>` key.
+
 ### Deprecating a template
 
 ```yaml
@@ -226,7 +254,7 @@ refuses new installs; existing installs keep running and can still upgrade.
 
 | Command | What it checks |
 |---|---|
-| `make lint` / `make lint-strict` | Every manifest and `release.yaml` parses and cross-references hold; warns about a missing README or release info (`--strict` fails on warnings). |
+| `make lint` / `make lint-strict` | Every manifest and `release.yaml` parses and cross-references hold; warns about a missing README or release info, and about jobs without `minMiabi`, retries or an inherited database variable (`--strict` fails on warnings). |
 | `make check-images [ARGS=--strict]` | Every installable image still resolves in its registry; reports tags that moved off their pinned digest. |
 | `make e2e T="<names>" ARGS=--upgrade` | Imports the templates into a live Miabi, installs (and upgrades from the previous version), waits for every app to run, then cleans up. |
 

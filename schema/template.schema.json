@@ -132,6 +132,57 @@
         }
       }
     },
+    "jobs": {
+      "type": "array",
+      "description": "Commands run in an application's context, on a schedule or around each release. Requires minMiabi 1.10.40.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "app", "command"],
+        "oneOf": [
+          { "required": ["schedule"], "not": { "anyOf": [{ "required": ["runPolicy"] }, { "required": ["backoffLimit"] }] } },
+          { "required": ["runPolicy"], "not": { "anyOf": [{ "required": ["schedule"] }, { "required": ["concurrencyPolicy"] }] } }
+        ],
+        "if": { "properties": { "runPolicy": { "const": "beforeRelease" } }, "required": ["runPolicy"] },
+        "then": { "required": ["timeoutSeconds"], "properties": { "timeoutSeconds": { "minimum": 1, "maximum": 1800 } } },
+        "dependencies": { "tag": ["image"], "secretEnv": ["env"] },
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "app": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Application the command runs in: its image, env, networks and volumes." },
+          "image": { "type": "string", "minLength": 1, "description": "Runs another image in the application's context (default: the application's own image)." },
+          "tag": { "type": "string" },
+          "command": {
+            "type": "array", "items": { "type": "string" }, "minItems": 1,
+            "description": "Command as a list of arguments, without a shell. Not interpolated; pass values through env."
+          },
+          "entrypoint": { "type": "array", "items": { "type": "string" }, "description": "Replaces the image's ENTRYPOINT." },
+          "schedule": { "type": "string", "minLength": 1, "description": "Cron expression in UTC, e.g. \"0 3 * * *\"." },
+          "runPolicy": {
+            "enum": ["beforeRelease", "onRelease"],
+            "description": "beforeRelease runs in each new version before it starts, and a failure stops that deploy. onRelease runs after each new version is live."
+          },
+          "concurrencyPolicy": { "enum": ["allow", "forbid", "replace"], "description": "What a schedule does while its last run is still active (default allow)." },
+          "timeoutSeconds": { "type": "integer", "minimum": 0, "description": "Stops a longer run. Required for beforeRelease, where timeoutSeconds x (backoffLimit + 1) must fit in 1800." },
+          "backoffLimit": { "type": "integer", "minimum": 0, "maximum": 10, "description": "How many times a failed run is retried (default 0)." },
+          "historyLimit": { "type": "integer", "minimum": 0, "description": "Finished runs to keep (default 20)." },
+          "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Variables on top of the application's." },
+          "secretEnv": { "type": "array", "items": { "type": "string" } },
+          "inheritEnv": { "type": "boolean", "description": "false runs without the application's and stack's variables (default true)." },
+          "when": {
+            "description": "Create this job only when the input matches: a bool input when neither equals nor in is set.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input"],
+            "properties": {
+              "input": { "type": "string" },
+              "equals": { "type": "string" },
+              "in": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            },
+            "not": { "required": ["equals", "in"] }
+          }
+        }
+      }
+    },
     "applications": {
       "type": "array",
       "items": {

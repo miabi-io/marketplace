@@ -220,3 +220,17 @@ func TestLastPage(t *testing.T) {
 		t.Errorf("got %d", got)
 	}
 }
+
+func TestPrepareAcceptsASeparateTag(t *testing.T) {
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tag, ok := range map[string]bool{"1.27.0": true, "latest": false} {
+		raw := strings.Replace(testManifest("zz-submission-test", "1.0.0"), "nginx:1.27.0", "nginx\n    tag: \""+tag+"\"", 1)
+		res := prepareSubmission(context.Background(), cat, issueBody(raw, "x", "", ""), testOptions(t, catalog.SourceCommunity, nil))
+		if res.OK != ok {
+			t.Errorf("tag %s: %+v", tag, res)
+		}
+	}
+}

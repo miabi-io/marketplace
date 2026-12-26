@@ -167,3 +167,91 @@ applications:
 		t.Errorf("safe.yaml flagged:\n%s", got)
 	}
 }
+
+const withJobs = `apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: demo
+  displayName: Demo
+  version: 1.0.0
+databases:
+  - name: db
+    engine: postgres
+jobs:
+  - name: web
+    app: web
+    image: demo/migrate
+    tag: "1.0"
+    runPolicy: beforeRelease
+    timeoutSeconds: 60
+    command: [migrate]
+    env:
+      DB: "{{ .databases.db.uri }}"
+  - name: cleanup
+    app: web
+    schedule: "@daily"
+    command: [cleanup]
+applications:
+  - name: web
+    image: demo/web
+    tag: "1.0"
+`
+
+func TestJobImagesAreTrackedApartFromApps(t *testing.T) {
+	m, err := manifest.Parse([]byte(withJobs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if specs := catalog.ImageSpecs(m); len(specs) != 2 || specs[1].Name != "job/web" {
+		t.Fatalf("specs = %+v; want the app and the job with its own image", specs)
+	}
+	out, changes, err := retag(withJobs, m, map[string]string{"job/web": "2.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := manifest.Parse([]byte(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Jobs[0].Tag != "2.0" || next.Applications[0].Tag != "1.0" || len(changes) != 1 {
+		t.Errorf("job tag = %s, app tag = %s, changes = %v", next.Jobs[0].Tag, next.Applications[0].Tag, changes)
+	}
+
+	var rel catalog.Release
+	rel.SetPins(map[string]string{"web": "sha256:a", "job/web": "sha256:b"})
+	if rel.Images["web"] != "sha256:a" || rel.JobImages["web"] != "sha256:b" || len(rel.Pins()) != 2 {
+		t.Errorf("release = %+v", rel)
+	}
+}
+
+func TestJobWarnings(t *testing.T) {
+	m, err := manifest.Parse([]byte(withJobs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(jobWarnings(m), "\n")
+	for _, want := range []string{"minMiabi", "never retries", "reads a database"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	m.Metadata.MinMiabi, m.Jobs[0].BackoffLimit, m.Jobs[0].Env = jobsMinMiabi, 2, nil
+	if got := jobWarnings(m); len(got) != 0 {
+		t.Errorf("warnings = %v", got)
+	}
+}
+
+func TestInstalledJobs(t *testing.T) {
+	m, err := manifest.Parse([]byte(withJobs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Inputs = []manifest.Input{{Key: "tidy", Type: manifest.InputBool, Default: "true"}}
+	m.Jobs[1].When = &manifest.Condition{Input: "tidy"}
+	if n := installedJobs(m, nil); n != 2 {
+		t.Errorf("default answers = %d jobs", n)
+	}
+	if n := installedJobs(m, map[string]string{"tidy": "false"}); n != 1 {
+		t.Errorf("tidy off = %d jobs", n)
+	}
+}

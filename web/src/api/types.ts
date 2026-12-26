@@ -29,6 +29,7 @@ export interface Listing {
   databases: number
   volumes: number
   configs: number
+  jobs?: number
   db_only: boolean
   updated?: string
   deprecated?: boolean
@@ -148,6 +149,7 @@ export interface TemplateManifest {
   configs?: ManifestConfig[]
   stack?: { description?: string; env?: Record<string, string> }
   applications?: ManifestApp[]
+  jobs?: { name: string; app: string; schedule?: string; runPolicy?: string }[]
 }
 
 export interface Release {
@@ -158,6 +160,7 @@ export interface Release {
   deprecated?: boolean
   deprecation_note?: string
   images?: Record<string, string>
+  job_images?: Record<string, string>
 }
 
 export interface VersionImage {

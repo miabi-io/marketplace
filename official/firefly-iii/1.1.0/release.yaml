@@ -1,0 +1,6 @@
+released: "2026-12-26"
+notes: |
+  The daily task now runs as a scheduled job instead of a separate `cron` app.
+  After upgrading, delete the old `cron` app: the upgrade leaves it running, and the task would run twice a day.
+images:
+  firefly: sha256:7dcdf25e2cbed5370c4e42ddd641835f04e30fd11818befc88a3831b08214613

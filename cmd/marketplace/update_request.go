@@ -124,7 +124,7 @@ func prepareUpdate(ctx context.Context, body, today string, bump bumpFunc) *upda
 		res.Errors = []string{fmt.Sprintf("There is no template named `%s`. To add one, use the **Submit a template** form.", req.Template)}
 		return res
 	}
-	for _, a := range t.Latest().Manifest.Applications {
+	for _, a := range catalog.ImageSpecs(t.Latest().Manifest) {
 		if tag, ok := req.Tags[a.Name]; ok && registry.Older(a.Tag, tag) {
 			res.Errors = append(res.Errors, fmt.Sprintf("`%s=%s` is older than the current `%s`.", a.Name, tag, a.Tag))
 		}

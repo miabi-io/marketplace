@@ -119,7 +119,7 @@ func candidates(ctx context.Context, cache *tagCache, t catalog.Template, a mani
 func freshness(ctx context.Context, cache *tagCache, t catalog.Template) catalog.TemplateFreshness {
 	v := t.Latest()
 	tf := catalog.TemplateFreshness{Version: v.Version, Status: catalog.FreshCurrent, Apps: []catalog.AppFreshness{}}
-	for _, a := range v.Manifest.Applications {
+	for _, a := range catalog.ImageSpecs(v.Manifest) {
 		af := catalog.AppFreshness{App: a.Name, Image: a.Image, Tag: a.Tag, Status: catalog.FreshCurrent}
 		c, held, err := candidates(ctx, cache, t, a)
 		switch {
@@ -279,7 +279,7 @@ func bump(args []string, opt bumpOptions) error {
 func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpOptions) (*bumpResult, error) {
 	cur := t.Latest()
 	targets := map[string]string{}
-	for _, a := range cur.Manifest.Applications {
+	for _, a := range catalog.ImageSpecs(cur.Manifest) {
 		if tag, ok := opt.setTags[a.Name]; ok {
 			if tag != a.Tag {
 				targets[a.Name] = tag
@@ -306,7 +306,7 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 		}
 	}
 	for app := range opt.setTags {
-		if !appIn(cur.Manifest, app) {
+		if !catalog.HasImage(cur.Manifest, app) {
 			return nil, fmt.Errorf("--set: no application %q in %s", app, cur.Version)
 		}
 	}
@@ -349,9 +349,11 @@ func bumpOne(ctx context.Context, cache *tagCache, t catalog.Template, opt bumpO
 	}
 	rel := &catalog.Release{Released: opt.today, Notes: notes, Breaking: breaking}
 	if !opt.dryRun {
-		if rel.Images, err = resolveDigests(ctx, cache.reg, m); err != nil {
+		pins, err := resolveDigests(ctx, cache.reg, m)
+		if err != nil {
 			return nil, err
 		}
+		rel.SetPins(pins)
 	}
 	dir := filepath.Join(t.Source, t.Name, next)
 	res := &bumpResult{Template: t.Name, From: cur.Version, To: next, Path: dir, Changes: changes, Breaking: breaking, Pruned: prunable(t)}
@@ -401,17 +403,8 @@ func prunable(t catalog.Template) []string {
 	return out
 }
 
-func appIn(m *manifest.Manifest, name string) bool {
-	for _, a := range m.Applications {
-		if a.Name == name {
-			return true
-		}
-	}
-	return false
-}
-
 func majorChanged(m *manifest.Manifest, targets map[string]string) bool {
-	for _, a := range m.Applications {
+	for _, a := range catalog.ImageSpecs(m) {
 		if next, ok := targets[a.Name]; ok && registry.Compare(a.Tag, []string{next}).LatestInMajor != next {
 			return true
 		}
@@ -441,26 +434,27 @@ var (
 // retag edits the YAML text line by line rather than re-encoding it, so comments and layout survive.
 func retag(text string, m *manifest.Manifest, targets map[string]string) (string, []string, error) {
 	images := map[string]string{}
-	for _, a := range m.Applications {
+	for _, a := range catalog.ImageSpecs(m) {
 		images[a.Name] = a.Image
 	}
 	lines := strings.Split(text, "\n")
-	inApps, app := false, ""
+	section, app := "", ""
 	var changes []string
 	applied := map[string]bool{}
 	for i, l := range lines {
-		if strings.HasPrefix(l, "applications:") {
-			inApps = true
+		if len(l) > 0 && l[0] != ' ' && l[0] != '-' && l[0] != '#' {
+			section, _, _ = strings.Cut(l, ":")
+			app = ""
 			continue
 		}
-		if inApps && len(l) > 0 && l[0] != ' ' && l[0] != '-' && l[0] != '#' {
-			inApps = false
-		}
-		if !inApps {
+		if section != "applications" && section != "jobs" {
 			continue
 		}
 		if mm := nameLine.FindStringSubmatch(l); mm != nil && strings.HasPrefix(strings.TrimLeft(l, " "), "- name:") && indent(l) <= 2 {
 			app = mm[1]
+			if section == "jobs" {
+				app = "job/" + app
+			}
 			continue
 		}
 		mm := tagLine.FindStringSubmatch(l)
@@ -497,7 +491,7 @@ func setManifestVersion(text, from, to string) (string, error) {
 
 func resolveDigests(ctx context.Context, reg *registry.Client, m *manifest.Manifest) (map[string]string, error) {
 	out := map[string]string{}
-	for _, a := range m.Applications {
+	for _, a := range catalog.ImageSpecs(m) {
 		d, err := reg.Digest(ctx, a.Image, a.Tag)
 		if err != nil {
 			return nil, fmt.Errorf("resolve %s:%s: %w", a.Image, a.Tag, err)
@@ -536,12 +530,12 @@ func lock(args []string, today string) error {
 			rel.Released = gitAddedDate(dir, today)
 			changed = true
 		}
-		if len(rel.Images) < len(v.Manifest.Applications) {
-			images, err := resolveDigests(ctx, reg, v.Manifest)
+		if len(rel.Pins()) < len(catalog.ImageSpecs(v.Manifest)) {
+			pins, err := resolveDigests(ctx, reg, v.Manifest)
 			if err != nil {
 				logger.Warn("digests not locked", "template", t.Name, "version", v.Version, "error", err)
 			} else {
-				rel.Images = images
+				rel.SetPins(pins)
 				changed = true
 			}
 		}
@@ -551,7 +545,7 @@ func lock(args []string, today string) error {
 		if err := writeRelease(dir, &rel); err != nil {
 			return err
 		}
-		logger.Info("locked", "template", t.Name, "version", v.Version, "released", rel.Released, "images", len(rel.Images))
+		logger.Info("locked", "template", t.Name, "version", v.Version, "released", rel.Released, "images", len(rel.Pins()))
 	}
 	return nil
 }
@@ -596,9 +590,11 @@ func checkImages(args []string, strict bool) error {
 	var checks []imageCheck
 	for _, t := range ts {
 		v := t.Installable()
-		for _, a := range v.Manifest.Applications {
+		rel := v.Info()
+		pins := rel.Pins()
+		for _, a := range catalog.ImageSpecs(v.Manifest) {
 			checks = append(checks, imageCheck{Template: t.Name, Version: v.Version, App: a.Name, Ref: a.Image + ":" + a.Tag,
-				Locked: v.Info().Images[a.Name], image: a.Image, tag: a.Tag})
+				Locked: pins[a.Name], image: a.Image, tag: a.Tag})
 		}
 	}
 	parallel(len(checks), 8, func(i int) {
@@ -665,7 +661,7 @@ func lintWarnings(cat *catalog.Catalog) []string {
 			out = append(out, fmt.Sprintf("%s@%s: no %s (run `marketplace lock %s`)", where, v.Version, catalog.ReleaseFile, t.Name))
 			continue
 		}
-		if len(rel.Images) < len(v.Manifest.Applications) {
+		if len(rel.Pins()) < len(catalog.ImageSpecs(v.Manifest)) {
 			out = append(out, fmt.Sprintf("%s@%s: image digests not locked (run `marketplace lock %s`)", where, v.Version, t.Name))
 		}
 		if rel.Breaking && strings.TrimSpace(rel.Notes) == "" {
@@ -673,6 +669,37 @@ func lintWarnings(cat *catalog.Catalog) []string {
 		}
 		for _, w := range secretWarnings(v.Manifest) {
 			out = append(out, fmt.Sprintf("%s@%s: %s", where, v.Version, w))
+		}
+		for _, w := range jobWarnings(v.Manifest) {
+			out = append(out, fmt.Sprintf("%s@%s: %s", where, v.Version, w))
+		}
+	}
+	return out
+}
+
+// jobsMinMiabi is the first Miabi release that accepts jobs in a template.
+const jobsMinMiabi = "1.10.40"
+
+func jobWarnings(m *manifest.Manifest) []string {
+	if len(m.Jobs) == 0 {
+		return nil
+	}
+	var out []string
+	if m.Metadata.MinMiabi == "" || manifest.CompareVersions(m.Metadata.MinMiabi, jobsMinMiabi) < 0 {
+		out = append(out, fmt.Sprintf("declares jobs, which need minMiabi %s or later", jobsMinMiabi))
+	}
+	for _, j := range m.Jobs {
+		if j.RunPolicy != manifest.RunBeforeRelease {
+			continue
+		}
+		if j.BackoffLimit == 0 {
+			out = append(out, fmt.Sprintf("job %q never retries; set backoffLimit, since its database may still be starting on install", j.Name))
+		}
+		for _, v := range j.Env {
+			if strings.Contains(v, ".databases.") {
+				out = append(out, fmt.Sprintf("job %q reads a database in its own env, which an upgrade can't resolve; let it inherit the value from app %q", j.Name, j.App))
+				break
+			}
 		}
 	}
 	return out
