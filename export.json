@@ -1,5 +1,5 @@
 {
-  "etag": "\"a839f750664a553e824593807d4850cbe090e8bc906da06e41629957caa9a9f0\"",
+  "etag": "\"07f43bcdce400e29ad47e738745fae5708ee5a95876224254398b3623b9c5f8a\"",
   "generatedAt": "",
   "templates": [
     {
@@ -89,6 +89,18 @@
       "slug": "akili-agent",
       "source": "official",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:ebfad8ba94ce9676f64b7d01e6ec0ba45eacd69f5384c4f342fd21f697ea1ced",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: akili-agent\n  displayName: Akili Agent\n  version: 1.4.0\n  description: Security-first autonomous AI operator agent. Dials out to an Akili control plane; every action is policy-checked, approved and audited there.\n  category: DevOps\n  icon: https://github.com/goakili.png\n  homepage: https://github.com/goakili/akili\n  author:\n    name: Jonas Kaninda\n    email: me@jkaninda.dev\n    website: https://jkaninda.dev\n  tags: [ai, agent, operations, automation, devops]\ninputs:\n  - key: akili_url\n    label: Control plane URL\n    help: The public URL of your Akili control plane, e.g. https://akili.example.com.\n    type: string\n    required: true\n    placeholder: https://akili.example.com\n  - key: join_token\n    label: Join token\n    help: The one-time join token shown when you create the agent in Akili (Agents → Add agent). It is used once to enroll; the agent then keeps its own key in the volume.\n    type: password\n    required: true\n  - key: ca_cert\n    label: Control plane CA (base64)\n    help: Only for a control plane with a self-signed or private-CA certificate. The CA certificate as PEM, or base64-encoded PEM, e.g. the output of `base64 \u003c ca.pem | tr -d '\\n'`.\n    type: string\nvolumes:\n  - name: state\napplications:\n  - name: akili-agent\n    primary: true\n    image: jkaninda/akili-agent\n    tag: \"0.5.0\"\n    env:\n      AKILI_URL: \"{{ .inputs.akili_url }}\"\n      AKILI_JOIN_TOKEN: \"{{ .inputs.join_token }}\"\n      AKILI_STATE_DIR: /var/lib/akili-agent\n      AKILI_LOG_FORMAT: json\n      AKILI_CA_CERT_PEM: \"{{ .inputs.ca_cert }}\"\n    secretEnv:\n      - AKILI_JOIN_TOKEN\n    mounts:\n      - volume: state\n        path: /var/lib/akili-agent\n",
+          "release": {
+            "released": "2026-12-26",
+            "notes": "Image updates:\n- `akili-agent`: `jkaninda/akili-agent` 0.4.0 → 0.5.0\n",
+            "images": {
+              "akili-agent": "sha256:4d66de0436ef4fd38e483bd27c487f5e24acdfa1aa8dd02033356dcae68ac6ec"
+            }
+          }
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:2deac15dd55ede4c8ee10f123973de787f24a6e16b8ce4b65c2a756534411d0b",

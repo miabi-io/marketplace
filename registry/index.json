@@ -1,5 +1,5 @@
 {
-  "etag": "\"a839f750664a553e824593807d4850cbe090e8bc906da06e41629957caa9a9f0\"",
+  "etag": "\"07f43bcdce400e29ad47e738745fae5708ee5a95876224254398b3623b9c5f8a\"",
   "generatedAt": "",
   "templates": [
     {
@@ -61,6 +61,11 @@
       "display_name": "Akili Agent",
       "category": "DevOps",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:ebfad8ba94ce9676f64b7d01e6ec0ba45eacd69f5384c4f342fd21f697ea1ced",
+          "released": "2026-12-26"
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:2deac15dd55ede4c8ee10f123973de787f24a6e16b8ce4b65c2a756534411d0b",
