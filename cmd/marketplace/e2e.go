@@ -107,6 +107,11 @@ type installJob struct {
 			ID   uint   `json:"id"`
 			Name string `json:"name"`
 		} `json:"apps"`
+		Jobs []struct {
+			ID   uint   `json:"id"`
+			Kind string `json:"kind"`
+			Name string `json:"name"`
+		} `json:"jobs"`
 	} `json:"result"`
 }
 
@@ -223,6 +228,12 @@ func e2eOne(c *miabiClient, t *catalog.Template, opt e2eOptions) (err error) {
 	if err := waitRunning(ctx, c, appIDs); err != nil {
 		return fmt.Errorf("%s: %w", from.Version, err)
 	}
+	if want := installedJobs(from.Manifest, inputs); len(job.Result.Jobs) != want {
+		return fmt.Errorf("%s: installed %d jobs, want %d", from.Version, len(job.Result.Jobs), want)
+	}
+	if err := checkJobs(ctx, c, appIDs, false); err != nil {
+		return fmt.Errorf("%s: %w", from.Version, err)
+	}
 	for _, w := range job.Warnings {
 		logger.Warn("install warning", "template", t.Name, "warning", w)
 	}
@@ -232,7 +243,8 @@ func e2eOne(c *miabiClient, t *catalog.Template, opt e2eOptions) (err error) {
 	}
 	newInputs := fillInputs(target.Manifest, t.Name, opt.domain, opt.inputs)
 	var res struct {
-		Warnings []string `json:"warnings"`
+		AppsBumped []string `json:"apps_bumped"`
+		Warnings   []string `json:"warnings"`
 	}
 	logger.Info("upgrading", "template", t.Name, "from", from.Version, "to", target.Version)
 	if err := c.call(ctx, http.MethodPost, fmt.Sprintf("/marketplace/installs/%d/upgrade", installID),
@@ -246,6 +258,54 @@ func e2eOne(c *miabiClient, t *catalog.Template, opt e2eOptions) (err error) {
 	time.Sleep(5 * time.Second)
 	if err := waitRunning(ctx, c, appIDs); err != nil {
 		return fmt.Errorf("after upgrade to %s: %w", target.Version, err)
+	}
+	if err := checkJobs(ctx, c, appIDs, len(res.AppsBumped) == 0); err != nil {
+		return fmt.Errorf("after upgrade to %s: %w", target.Version, err)
+	}
+	return nil
+}
+
+// installedJobs counts the jobs these answers enable, on applications they enable.
+func installedJobs(m *manifest.Manifest, inputs map[string]string) int {
+	values := map[string]string{}
+	for _, in := range m.Inputs {
+		values[in.Key] = in.Default
+	}
+	for k, v := range inputs {
+		values[k] = v
+	}
+	on := map[string]bool{}
+	for _, a := range m.Applications {
+		on[a.Name] = a.When.Met(values)
+	}
+	n := 0
+	for _, j := range m.Jobs {
+		if on[j.App] && j.When.Met(values) {
+			n++
+		}
+	}
+	return n
+}
+
+// checkJobs fails when an app's beforeRelease job did not end well; an upgrade that redeployed nothing has not run it yet.
+func checkJobs(ctx context.Context, c *miabiClient, appIDs []uint, mayBePending bool) error {
+	for _, id := range appIDs {
+		var defs []struct {
+			Name       string `json:"name"`
+			RunPolicy  string `json:"run_policy"`
+			LastStatus string `json:"last_status"`
+		}
+		if err := c.call(ctx, http.MethodGet, fmt.Sprintf("/job-definitions?app_id=%d", id), nil, &defs); err != nil {
+			return err
+		}
+		for _, d := range defs {
+			if mayBePending && d.LastStatus == "" {
+				continue
+			}
+			if d.RunPolicy == manifest.RunBeforeRelease && d.LastStatus != "succeeded" {
+				return fmt.Errorf("job %s is %q", d.Name, d.LastStatus)
+			}
+		}
 	}
 	return nil
 }

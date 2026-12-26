@@ -425,6 +425,10 @@ const absoluteManifestURL = computed(() =>
               <AppIcon name="file" />
               <span>{{ configFileCount }} config file{{ configFileCount === 1 ? '' : 's' }}</span>
             </li>
+            <li v-if="manifest.jobs?.length">
+              <AppIcon name="clock" />
+              <span>{{ manifest.jobs.length }} job{{ manifest.jobs.length === 1 ? '' : 's' }}</span>
+            </li>
             <li v-if="manifest.metadata.minMiabi">
               <AppIcon name="tag" />
               <span>Miabi {{ manifest.metadata.minMiabi }}+</span>

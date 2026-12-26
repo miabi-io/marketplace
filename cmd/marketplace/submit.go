@@ -133,9 +133,13 @@ func prepareSubmission(ctx context.Context, cat *catalog.Catalog, body string, o
 	if !versionDirRe.MatchString(res.Version) {
 		return res.fail("`metadata.version` must be MAJOR.MINOR.PATCH (for example 1.0.0), got %q.", res.Version)
 	}
-	for _, a := range m.Applications {
-		if !pinnedImage(a.Image) {
-			res.fail("Application `%s` uses `%s`: pin an explicit tag other than `latest`.", a.Name, a.Image)
+	for _, a := range catalog.ImageSpecs(m) {
+		ref := a.Image
+		if a.Tag != "" {
+			ref += ":" + a.Tag
+		}
+		if !pinnedImage(ref) {
+			res.fail("`%s` uses `%s`: pin an explicit tag other than `latest`.", a.Name, ref)
 		}
 	}
 	if len(res.Errors) > 0 {

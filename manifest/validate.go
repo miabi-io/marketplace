@@ -149,6 +149,9 @@ func (m *Manifest) Validate() error {
 	if err := m.validateRoutes(); err != nil {
 		return err
 	}
+	if err := m.validateJobs(); err != nil {
+		return err
+	}
 	if err := m.validateConditions(); err != nil {
 		return err
 	}

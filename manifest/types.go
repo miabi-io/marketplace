@@ -77,6 +77,7 @@ type Manifest struct {
 	Stack        *StackSpec  `yaml:"stack,omitempty" json:"stack,omitempty"`
 	Applications []AppSpec   `yaml:"applications,omitempty" json:"applications,omitempty"`
 	Routes       []RouteSpec `yaml:"routes,omitempty" json:"routes,omitempty"`
+	Jobs         []JobSpec   `yaml:"jobs,omitempty" json:"jobs,omitempty"`
 }
 
 // StackSpec env is injected into every member app at deploy time; an app-level var with the same key wins.

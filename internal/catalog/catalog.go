@@ -269,7 +269,7 @@ func (c *Catalog) crossCheck() error {
 					return fmt.Errorf("%s: updates.%s.match: %w", where, app, err)
 				}
 			}
-			if !hasApp(t.Latest().Manifest, app) {
+			if !HasImage(t.Latest().Manifest, app) {
 				return fmt.Errorf("%s: updates names unknown application %q", where, app)
 			}
 		}
@@ -291,13 +291,9 @@ func (c *Catalog) crossCheck() error {
 					return fmt.Errorf("%s@%s: requiresFrom %q must be older than the version itself", where, v.Version, rf)
 				}
 			}
-			apps := map[string]bool{}
-			for _, a := range v.Manifest.Applications {
-				apps[a.Name] = true
-			}
-			for app := range rel.Images {
-				if !apps[app] {
-					return fmt.Errorf("%s@%s: %s pins an image for unknown application %q", where, v.Version, ReleaseFile, app)
+			for app := range rel.Pins() {
+				if !HasImage(v.Manifest, app) {
+					return fmt.Errorf("%s@%s: %s pins an image for unknown application or job %q", where, v.Version, ReleaseFile, app)
 				}
 			}
 		}
@@ -305,8 +301,9 @@ func (c *Catalog) crossCheck() error {
 	return nil
 }
 
-func hasApp(m *manifest.Manifest, name string) bool {
-	for _, a := range m.Applications {
+// HasImage reports whether name, as ImageSpecs spells it, runs an image of its own.
+func HasImage(m *manifest.Manifest, name string) bool {
+	for _, a := range ImageSpecs(m) {
 		if a.Name == name {
 			return true
 		}

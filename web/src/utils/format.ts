@@ -4,13 +4,14 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
-export function provision(l: Pick<Listing, 'applications' | 'databases' | 'volumes' | 'configs'>): string {
+export function provision(l: Pick<Listing, 'applications' | 'databases' | 'volumes' | 'configs' | 'jobs'>): string {
   const parts: string[] = []
   if (l.applications > 0) parts.push(plural(l.applications, 'app'))
   if (l.databases > 0) parts.push(plural(l.databases, 'database'))
   if (l.volumes > 0) parts.push(plural(l.volumes, 'volume'))
   // ?? 0: a listing from an older marketplace build carries no config count.
   if ((l.configs ?? 0) > 0) parts.push(plural(l.configs, 'config'))
+  if (l.jobs) parts.push(plural(l.jobs, 'job'))
   return parts.length ? parts.join(' · ') : 'no dependencies'
 }
 

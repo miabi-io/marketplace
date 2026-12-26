@@ -21,7 +21,7 @@ body:
     id: tags
     attributes:
       label: New image tags
-      description: One `app=tag` per line, using the application names in the template. Leave empty to take the newest tag within each image's current major version.
+      description: One `app=tag` per line, using the application names in the template, or `job/<name>=tag` for a job that has its own image. Leave empty to take the newest tag within each image's current major version.
       placeholder: |
         server=0.24.0
         worker=0.24.0

@@ -69,7 +69,11 @@ Each page is served on its own domain: for another page, add a route to the
 
 ## Upgrades and data
 
-The **migrate** app applies database migrations and stops; a stopped migrate app
-is expected. Redeploying it after an upgrade applies the new migrations.
+The `migrate` job applies database migrations before each release of the
+**dashboard** app. If it fails, the new dashboard doesn't start and the current
+one keeps running; the output is in the deployment log.
+
+Version 1.0.0 did this in a separate **migrate** app. After upgrading from it,
+delete that app: it is no longer needed.
 
 Everything lives in the libSQL database: back it up from **Databases**.
