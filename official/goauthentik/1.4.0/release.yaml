@@ -1,0 +1,8 @@
+released: "2026-12-26"
+notes: |
+  Image updates:
+  - `server`: `ghcr.io/goauthentik/server` 2026.8.6 → 2026.11.1
+  - `worker`: `ghcr.io/goauthentik/server` 2026.8.6 → 2026.11.1
+images:
+  server: sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
+  worker: sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
