@@ -1,5 +1,5 @@
 {
-  "etag": "\"6584c06ca857bc847000a6183c870d07831ab9aeac8e869c7f62b433e4476d97\"",
+  "etag": "\"d6a2a6498a514207179e59080a613918d56e718e79dac575f0c0c6de2f63523d\"",
   "generatedAt": "",
   "templates": [
     {
@@ -62,6 +62,11 @@
       "category": "DevOps",
       "versions": [
         {
+          "version": "1.4.0",
+          "digest": "sha256:ebfad8ba94ce9676f64b7d01e6ec0ba45eacd69f5384c4f342fd21f697ea1ced",
+          "released": "2026-12-26"
+        },
+        {
           "version": "1.3.0",
           "digest": "sha256:2deac15dd55ede4c8ee10f123973de787f24a6e16b8ce4b65c2a756534411d0b",
           "released": "2026-11-08"
@@ -120,6 +125,11 @@
       "display_name": "authentik",
       "category": "Security",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:8db717699c5e734d1a845ac35fbe41772c9bd26538c90661c916b5dc41ad3cd1",
+          "released": "2026-12-26"
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:c36df621181874e056b33a4287403a0b45609b76e0b609f20466f6d3d09ab8f5",
