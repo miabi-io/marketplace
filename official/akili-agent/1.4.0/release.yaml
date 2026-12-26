@@ -1,0 +1,6 @@
+released: "2026-12-26"
+notes: |
+  Image updates:
+  - `akili-agent`: `jkaninda/akili-agent` 0.4.0 → 0.5.0
+images:
+  akili-agent: sha256:4d66de0436ef4fd38e483bd27c487f5e24acdfa1aa8dd02033356dcae68ac6ec
