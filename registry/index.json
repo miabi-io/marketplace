@@ -1,5 +1,5 @@
 {
-  "etag": "\"1a2f1253f30e8825c6e3a521c9861da68485faa70dd6b15f8aeec096a0b57b8a\"",
+  "etag": "\"01a43442c8c421789ec816864ef7b6d97ed44be88d07c5fb1a161823691ddfa9\"",
   "generatedAt": "",
   "templates": [
     {
@@ -572,6 +572,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:ac1f20a0447eb47b42298ec0b8c251b736e0a8387a2c3d9db2dce4305b4c1940"
+        }
+      ]
+    },
+    {
+      "name": "kanidm",
+      "slug": "kanidm",
+      "source": "official",
+      "display_name": "Kanidm",
+      "category": "Security",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:a948b87051243e1836b1727357707a2019cee776c17dbf1ce48d8089b1a9c464",
+          "released": "2026-12-27"
         }
       ]
     },

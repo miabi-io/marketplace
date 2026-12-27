@@ -1,0 +1,63 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: kanidm
+  displayName: Kanidm
+  version: 1.0.0
+  description: A simple, secure identity management platform — passkeys, OAuth2/OIDC single sign-on, RADIUS and read-only LDAP from one small server with a built-in database.
+  category: Security
+  icon: https://github.com/kanidm.png
+  homepage: https://kanidm.com
+  author:
+    name: Kanidm contributors
+    website: https://github.com/kanidm/kanidm
+  tags: [identity, sso, oidc, oauth2, passkeys, webauthn, ldap, authentication, self-hosted]
+  minMiabi: "1.10.40" # jobs
+
+inputs:
+  - key: domain
+    label: Domain
+    help: 'The hostname Kanidm is served on, without https://. It becomes the WebAuthn relying-party ID and the suffix of every account name (user@idm.example.com), so changing it later invalidates passkeys and tokens. Use a dedicated subdomain such as idm.example.com, never a bare domain shared with other apps.'
+    type: string
+    required: true
+    placeholder: idm.example.com
+    pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+
+volumes:
+  - name: data
+
+applications:
+  # No healthcheck block: the image's own check is kept, since it has no shell and serves HTTPS only.
+  - name: kanidm
+    primary: true
+    image: kanidm/server
+    tag: "1.12.4"
+    # The database takes an exclusive lock, so a second copy cannot start beside the first.
+    strategy: recreate
+    ports:
+      - container: 8443
+        scheme: https
+    env:
+      KANIDM_DOMAIN: "{{ .inputs.domain }}"
+      KANIDM_ORIGIN: "https://{{ .inputs.domain }}"
+      KANIDM_BINDADDRESS: "0.0.0.0:8443"
+      KANIDM_DB_PATH: /data/kanidm.db
+      KANIDM_TLS_CHAIN: /data/chain.pem
+      KANIDM_TLS_KEY: /data/key.pem
+    mounts:
+      - volume: data
+        path: /data
+
+jobs:
+  # Kanidm refuses to start without TLS. This does nothing once the files exist, so your own certificate is kept.
+  - name: certs
+    app: kanidm
+    runPolicy: beforeRelease
+    command: ["/sbin/kanidmd", "cert-generate"]
+    timeoutSeconds: 120
+    backoffLimit: 2
+
+# Created on install when the domain belongs to this workspace; skipped with a warning otherwise.
+routes:
+  - app: kanidm
+    host: "{{ .inputs.domain }}"
