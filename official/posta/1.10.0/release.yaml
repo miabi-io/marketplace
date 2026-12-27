@@ -1,0 +1,30 @@
+released: "2026-12-27"
+notes: |
+  Posta 0.24.0 is a security release: upgrade soon, especially with several workspaces, open
+  registration or single sign-on. It fixes account linking on single sign-on, access between
+  workspaces, SMTP credential handling and script execution in the email preview.
+
+  **Back up the database first**: it migrates on start.
+
+  Check before you upgrade:
+  - **Single sign-on**: on a first sign-in the provider must confirm the email address. If yours
+    does not send `email_verified` (Microsoft Entra ID), turn on *Trust emails without a
+    verification claim* in its settings after upgrading, only if users can't set their own address there.
+  - **SMTP relay credentials** work only while their creator is active and an owner, admin or editor
+    of the workspace. Replace those created by people who have left or are now viewers.
+  - **SMTP servers updated through the API**: changing `host`, `port` or `encryption` needs the
+    `password` in the same request.
+  - **Viewers**, and API keys they created, can no longer retry emails, or retry or delete inbound messages.
+  - **Open registration**: users who never confirmed their address no longer see invitations in the
+    dashboard; the link in the invitation email still works.
+
+  Afterwards, review administrators, workspace members, linked single sign-on accounts and SMTP
+  server hosts. Full notes: https://github.com/goposta/posta/releases/tag/v0.24.0
+
+  Image updates:
+  - `server`: `jkaninda/posta` 0.23.0 → 0.24.0
+  - `worker`: `jkaninda/posta` 0.23.0 → 0.24.0
+breaking: true
+images:
+  server: sha256:36435bb28e687ac0d52e223451af02dfdd82fd9b46f3c13191bb4052bc091212
+  worker: sha256:36435bb28e687ac0d52e223451af02dfdd82fd9b46f3c13191bb4052bc091212
