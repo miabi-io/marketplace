@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21",
+  "checked_at": "2026-12-28",
   "templates": {
     "adminer": {
       "version": "2.0.0",
@@ -9,8 +9,8 @@
           "app": "adminer",
           "image": "adminer",
           "tag": "6.3.0",
-          "latest_in_major": "6.3.2",
-          "latest": "6.3.2",
+          "latest_in_major": "6.3.4",
+          "latest": "6.3.4",
           "status": "update"
         }
       ]
@@ -30,16 +30,16 @@
       ]
     },
     "akili-agent": {
-      "version": "1.3.0",
-      "status": "major",
+      "version": "1.4.0",
+      "status": "current",
       "apps": [
         {
           "app": "akili-agent",
           "image": "jkaninda/akili-agent",
-          "tag": "0.4.0",
-          "latest_in_major": "0.4.0",
+          "tag": "0.5.0",
+          "latest_in_major": "0.5.0",
           "latest": "0.5.0",
-          "status": "major"
+          "status": "current"
         }
       ]
     },
@@ -57,6 +57,48 @@
         }
       ]
     },
+    "audiobookshelf": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "audiobookshelf",
+          "image": "advplyr/audiobookshelf",
+          "tag": "3.0.0",
+          "latest_in_major": "3.0.1",
+          "latest": "3.0.1",
+          "status": "update"
+        }
+      ]
+    },
+    "bookstack": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "bookstack",
+          "image": "lscr.io/linuxserver/bookstack",
+          "tag": "26.12.1",
+          "latest_in_major": "26.12.20261215",
+          "latest": "26.12.20261215",
+          "status": "update"
+        }
+      ]
+    },
+    "cal-diy": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "cal",
+          "image": "calcom/cal.com",
+          "tag": "v6.2.0",
+          "latest_in_major": "v6.2.0",
+          "latest": "v6.2.0",
+          "status": "current"
+        }
+      ]
+    },
     "certio": {
       "version": "1.4.0",
       "status": "current",
@@ -68,6 +110,71 @@
           "latest_in_major": "0.3.0",
           "latest": "0.3.0",
           "status": "current"
+        }
+      ]
+    },
+    "changedetection": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "changedetection",
+          "image": "ghcr.io/dgtlmoon/changedetection.io",
+          "tag": "0.71.4",
+          "latest_in_major": "0.71.5",
+          "latest": "0.71.5",
+          "status": "update"
+        },
+        {
+          "app": "browser",
+          "image": "dgtlmoon/sockpuppetbrowser",
+          "tag": "0.0.5",
+          "latest_in_major": "0.0.5",
+          "latest": "0.0.5",
+          "status": "current"
+        }
+      ]
+    },
+    "chatwoot": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "web",
+          "image": "chatwoot/chatwoot",
+          "tag": "v4.21.0",
+          "latest_in_major": "v4.21.0",
+          "latest": "v4.21.0",
+          "status": "current"
+        },
+        {
+          "app": "sidekiq",
+          "image": "chatwoot/chatwoot",
+          "tag": "v4.21.0",
+          "latest_in_major": "v4.21.0",
+          "latest": "v4.21.0",
+          "status": "current"
+        },
+        {
+          "app": "postgres",
+          "image": "pgvector/pgvector",
+          "tag": "pg17",
+          "status": "held",
+          "hold": "A PostgreSQL major upgrade needs a dump and restore; stay on pg17."
+        }
+      ]
+    },
+    "directus": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "directus",
+          "image": "directus/directus",
+          "tag": "12.7.0",
+          "latest_in_major": "12.8.0",
+          "latest": "12.8.0",
+          "status": "update"
         }
       ]
     },
@@ -85,6 +192,20 @@
         }
       ]
     },
+    "documenso": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "documenso",
+          "image": "documenso/documenso",
+          "tag": "v2.23.1",
+          "latest_in_major": "v2.23.1",
+          "latest": "v2.23.1",
+          "status": "current"
+        }
+      ]
+    },
     "dragonfly": {
       "version": "1.0.0",
       "status": "major",
@@ -99,17 +220,43 @@
         }
       ]
     },
-    "forgejo": {
+    "excalidraw": {
       "version": "1.0.0",
-      "status": "major",
+      "status": "unknown",
+      "apps": [
+        {
+          "app": "excalidraw",
+          "image": "excalidraw/excalidraw",
+          "tag": "latest",
+          "status": "unknown"
+        }
+      ]
+    },
+    "firefly-iii": {
+      "version": "1.1.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "firefly",
+          "image": "fireflyiii/core",
+          "tag": "version-6.7.23",
+          "latest_in_major": "version-6.7.24",
+          "latest": "version-6.7.24",
+          "status": "update"
+        }
+      ]
+    },
+    "forgejo": {
+      "version": "2.0.0",
+      "status": "current",
       "apps": [
         {
           "app": "forgejo",
           "image": "codeberg.org/forgejo/forgejo",
-          "tag": "15",
-          "latest_in_major": "15",
+          "tag": "17",
+          "latest_in_major": "17",
           "latest": "17",
-          "status": "major"
+          "status": "current"
         }
       ]
     },
@@ -121,9 +268,23 @@
           "app": "freshrss",
           "image": "freshrss/freshrss",
           "tag": "1.30.4",
-          "latest_in_major": "1.31.0",
-          "latest": "1.31.0",
+          "latest_in_major": "1.31.1",
+          "latest": "1.31.1",
           "status": "update"
+        }
+      ]
+    },
+    "gatus": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "gatus",
+          "image": "twinproduction/gatus",
+          "tag": "v5.38.0",
+          "latest_in_major": "v5.38.0",
+          "latest": "v5.38.0",
+          "status": "current"
         }
       ]
     },
@@ -142,65 +303,65 @@
       ]
     },
     "gitea": {
-      "version": "1.1.0",
-      "status": "major",
+      "version": "2.0.0",
+      "status": "current",
       "apps": [
         {
           "app": "gitea",
           "image": "gitea/gitea",
-          "tag": "1.27",
-          "latest_in_major": "1.27",
+          "tag": "28.5",
+          "latest_in_major": "28.5",
           "latest": "28.5",
-          "status": "major"
+          "status": "current"
         }
       ]
     },
     "gitlab": {
-      "version": "1.3.0",
-      "status": "update",
+      "version": "1.5.0",
+      "status": "current",
       "apps": [
         {
           "app": "gitlab",
           "image": "gitlab/gitlab-ce",
-          "tag": "19.5.3-ce.0",
+          "tag": "19.7.0-ce.0",
           "latest_in_major": "19.7.0-ce.0",
           "latest": "19.7.0-ce.0",
-          "status": "update"
+          "status": "current"
         }
       ]
     },
     "goauthentik": {
-      "version": "1.3.0",
-      "status": "update",
+      "version": "1.4.0",
+      "status": "current",
       "apps": [
         {
           "app": "server",
           "image": "ghcr.io/goauthentik/server",
-          "tag": "2026.8.6",
+          "tag": "2026.11.1",
           "latest_in_major": "2026.11.1",
           "latest": "2026.11.1",
-          "status": "update"
+          "status": "current"
         },
         {
           "app": "worker",
           "image": "ghcr.io/goauthentik/server",
-          "tag": "2026.8.6",
+          "tag": "2026.11.1",
           "latest_in_major": "2026.11.1",
           "latest": "2026.11.1",
-          "status": "update"
+          "status": "current"
         }
       ]
     },
     "goma-gateway": {
-      "version": "1.2.0",
+      "version": "1.3.0",
       "status": "update",
       "apps": [
         {
           "app": "goma-gateway",
           "image": "jkaninda/goma-gateway",
-          "tag": "1.2.0",
-          "latest_in_major": "1.2.4",
-          "latest": "1.2.4",
+          "tag": "1.2.4",
+          "latest_in_major": "1.2.7",
+          "latest": "1.2.7",
           "status": "update"
         }
       ]
@@ -214,7 +375,7 @@
           "image": "grafana/grafana",
           "tag": "11.6.16",
           "latest_in_major": "11.6.16",
-          "latest": "13.4.0",
+          "latest": "13.4.1",
           "status": "major"
         }
       ]
@@ -230,6 +391,34 @@
           "latest_in_major": "2.0.0",
           "latest": "4.0.1",
           "status": "major"
+        }
+      ]
+    },
+    "healthchecks": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "healthchecks",
+          "image": "healthchecks/healthchecks",
+          "tag": "v5.1",
+          "latest_in_major": "v5.1",
+          "latest": "v5.1",
+          "status": "current"
+        }
+      ]
+    },
+    "infisical": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "infisical",
+          "image": "infisical/infisical",
+          "tag": "v0.167.29",
+          "latest_in_major": "v0.167.31",
+          "latest": "v0.167.31",
+          "status": "update"
         }
       ]
     },
@@ -255,6 +444,20 @@
         }
       ]
     },
+    "it-tools": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "it-tools",
+          "image": "corentinth/it-tools",
+          "tag": "2024.10.22-7ca5933",
+          "latest_in_major": "2024.10.22-7ca5933",
+          "latest": "2024.10.22-7ca5933",
+          "status": "current"
+        }
+      ]
+    },
     "jellyfin": {
       "version": "1.1.0",
       "status": "current",
@@ -265,6 +468,20 @@
           "tag": "10.11.11",
           "latest_in_major": "10.11.11",
           "latest": "10.11.11",
+          "status": "current"
+        }
+      ]
+    },
+    "kanidm": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "kanidm",
+          "image": "kanidm/server",
+          "tag": "1.12.4",
+          "latest_in_major": "1.12.4",
+          "latest": "1.12.4",
           "status": "current"
         }
       ]
@@ -283,6 +500,90 @@
         }
       ]
     },
+    "kimai": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "kimai",
+          "image": "kimai/kimai2",
+          "tag": "2.77.0",
+          "latest_in_major": "2.78.0",
+          "latest": "2.78.0",
+          "status": "update"
+        }
+      ]
+    },
+    "langflow": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "langflow",
+          "image": "langflowai/langflow",
+          "tag": "1.14.1",
+          "latest_in_major": "1.14.1",
+          "latest": "1.14.1",
+          "status": "current"
+        }
+      ]
+    },
+    "langfuse": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "web",
+          "image": "langfuse/langfuse",
+          "tag": "4.101.0",
+          "latest_in_major": "4.106.0",
+          "latest": "4.106.0",
+          "status": "update"
+        },
+        {
+          "app": "worker",
+          "image": "langfuse/langfuse-worker",
+          "tag": "4.101.0",
+          "latest_in_major": "4.106.0",
+          "latest": "4.106.0",
+          "status": "update"
+        },
+        {
+          "app": "clickhouse",
+          "image": "clickhouse/clickhouse-server",
+          "tag": "26.3.62.3",
+          "status": "held",
+          "hold": "Pinned to the ClickHouse version Langfuse's upstream compose ships."
+        },
+        {
+          "app": "minio",
+          "image": "cgr.dev/chainguard/minio",
+          "tag": "latest",
+          "status": "unknown"
+        }
+      ]
+    },
+    "librechat": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "librechat",
+          "image": "ghcr.io/librechat-ai/librechat",
+          "tag": "v0.8.9",
+          "latest_in_major": "v0.8.9",
+          "latest": "v0.8.9",
+          "status": "current"
+        },
+        {
+          "app": "meilisearch",
+          "image": "getmeili/meilisearch",
+          "tag": "v1.35.1",
+          "status": "held",
+          "hold": "Pinned to the version LibreChat's upstream compose ships; changing it needs an index migration."
+        }
+      ]
+    },
     "libsql": {
       "version": "1.0.0",
       "status": "current",
@@ -296,8 +597,8 @@
           "app": "linkwarden",
           "image": "ghcr.io/linkwarden/linkwarden",
           "tag": "v2.16.3",
-          "latest_in_major": "v2.17.0",
-          "latest": "v2.17.0",
+          "latest_in_major": "v2.18.0",
+          "latest": "v2.18.0",
           "status": "update"
         },
         {
@@ -306,6 +607,34 @@
           "tag": "v1.13.3",
           "status": "held",
           "hold": "Pinned to the version Linkwarden's upstream compose ships; Linkwarden's search client tracks it."
+        }
+      ]
+    },
+    "listmonk": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "listmonk",
+          "image": "listmonk/listmonk",
+          "tag": "v6.2.0",
+          "latest_in_major": "v6.2.0",
+          "latest": "v6.2.0",
+          "status": "current"
+        }
+      ]
+    },
+    "litellm": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "litellm",
+          "image": "ghcr.io/berriai/litellm",
+          "tag": "v1.114.2",
+          "latest_in_major": "v1.115.1",
+          "latest": "v1.115.1",
+          "status": "update"
         }
       ]
     },
@@ -402,7 +731,7 @@
           "image": "metabase/metabase",
           "tag": "v0.52.17",
           "latest_in_major": "v0.52.17",
-          "latest": "v0.66.2",
+          "latest": "v0.66.3",
           "status": "major"
         }
       ]
@@ -439,9 +768,23 @@
           "app": "n8n",
           "image": "n8nio/n8n",
           "tag": "1.123.92",
-          "latest_in_major": "1.123.111",
-          "latest": "3.7.4",
+          "latest_in_major": "1.123.112",
+          "latest": "3.8.2",
           "status": "major"
+        }
+      ]
+    },
+    "nats": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "nats",
+          "image": "nats",
+          "tag": "2.15.4-alpine",
+          "latest_in_major": "2.15.4-alpine",
+          "latest": "2.15.4-alpine",
+          "status": "current"
         }
       ]
     },
@@ -454,7 +797,7 @@
           "image": "deluan/navidrome",
           "tag": "0.63.2",
           "latest_in_major": "0.63.2",
-          "latest": "0.65.0",
+          "latest": "0.66.0",
           "status": "major"
         }
       ]
@@ -509,8 +852,8 @@
           "app": "ntfy",
           "image": "binwiederhier/ntfy",
           "tag": "v2.37",
-          "latest_in_major": "v2.38",
-          "latest": "v2.38",
+          "latest_in_major": "v2.39",
+          "latest": "v2.39",
           "status": "update"
         }
       ]
@@ -524,6 +867,20 @@
           "image": "jkaninda/okapi-example",
           "tag": "latest",
           "status": "unknown"
+        }
+      ]
+    },
+    "ollama": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "ollama",
+          "image": "ollama/ollama",
+          "tag": "0.40.25",
+          "latest_in_major": "0.40.26",
+          "latest": "0.40.26",
+          "status": "update"
         }
       ]
     },
@@ -542,15 +899,9 @@
       ]
     },
     "openstatus": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "unknown",
       "apps": [
-        {
-          "app": "migrate",
-          "image": "ghcr.io/openstatushq/openstatus-db-migrate",
-          "tag": "4511a22",
-          "status": "unknown"
-        },
         {
           "app": "dashboard",
           "image": "ghcr.io/openstatushq/openstatus-dashboard",
@@ -562,6 +913,26 @@
           "image": "ghcr.io/openstatushq/openstatus-status-page",
           "tag": "4511a22",
           "status": "unknown"
+        },
+        {
+          "app": "job/migrate",
+          "image": "ghcr.io/openstatushq/openstatus-db-migrate",
+          "tag": "4511a22",
+          "status": "unknown"
+        }
+      ]
+    },
+    "outline": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "outline",
+          "image": "outlinewiki/outline",
+          "tag": "1.14.0",
+          "latest_in_major": "1.14.1",
+          "latest": "1.14.1",
+          "status": "update"
         }
       ]
     },
@@ -573,8 +944,8 @@
           "app": "paperless",
           "image": "ghcr.io/paperless-ngx/paperless-ngx",
           "tag": "3.4.2",
-          "latest_in_major": "3.6.2",
-          "latest": "3.6.2",
+          "latest_in_major": "3.6.3",
+          "latest": "3.6.3",
           "status": "update"
         }
       ]
@@ -607,24 +978,59 @@
         }
       ]
     },
+    "plausible": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "plausible",
+          "image": "ghcr.io/plausible/community-edition",
+          "tag": "v3.2.2",
+          "latest_in_major": "v3.2.2",
+          "latest": "v3.2.2",
+          "status": "current"
+        },
+        {
+          "app": "clickhouse",
+          "image": "clickhouse/clickhouse-server",
+          "tag": "24.12-alpine",
+          "status": "held",
+          "hold": "Pinned to the ClickHouse version Plausible's upstream compose ships."
+        }
+      ]
+    },
+    "pocketbase": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "pocketbase",
+          "image": "ghcr.io/muchobien/pocketbase",
+          "tag": "0.43.3",
+          "latest_in_major": "0.43.3",
+          "latest": "0.43.3",
+          "status": "current"
+        }
+      ]
+    },
     "posta": {
-      "version": "1.8.0",
+      "version": "1.10.0",
       "status": "current",
       "apps": [
         {
           "app": "server",
           "image": "jkaninda/posta",
-          "tag": "0.23.0",
-          "latest_in_major": "0.23.0",
-          "latest": "0.23.0",
+          "tag": "0.24.0",
+          "latest_in_major": "0.24.0",
+          "latest": "0.24.0",
           "status": "current"
         },
         {
           "app": "worker",
           "image": "jkaninda/posta",
-          "tag": "0.23.0",
-          "latest_in_major": "0.23.0",
-          "latest": "0.23.0",
+          "tag": "0.24.0",
+          "latest_in_major": "0.24.0",
+          "latest": "0.24.0",
           "status": "current"
         }
       ]
@@ -642,8 +1048,8 @@
           "app": "qdrant",
           "image": "qdrant/qdrant",
           "tag": "v1.20.0",
-          "latest_in_major": "v1.20.4",
-          "latest": "v1.20.4",
+          "latest_in_major": "v1.21.0",
+          "latest": "v1.21.0",
           "status": "update"
         }
       ]
@@ -695,6 +1101,34 @@
         }
       ]
     },
+    "searxng": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "searxng",
+          "image": "searxng/searxng",
+          "tag": "2026.12.20-7338ddb46",
+          "latest_in_major": "2026.12.20-7338ddb46",
+          "latest": "2026.12.20-7338ddb46",
+          "status": "current"
+        }
+      ]
+    },
+    "silo": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "silo",
+          "image": "pgsty/silo",
+          "tag": "RELEASE.2026-12-16T00-00-00Z",
+          "latest_in_major": "RELEASE.2026-12-26T00-00-00Z",
+          "latest": "RELEASE.2026-12-26T00-00-00Z",
+          "status": "update"
+        }
+      ]
+    },
     "stirling-pdf": {
       "version": "1.0.0",
       "status": "major",
@@ -704,7 +1138,7 @@
           "image": "stirlingtools/stirling-pdf",
           "tag": "2.14.3",
           "latest_in_major": "2.14.3",
-          "latest": "3.6.2",
+          "latest": "3.6.3",
           "status": "major"
         }
       ]
@@ -739,6 +1173,42 @@
         }
       ]
     },
+    "twenty": {
+      "version": "1.0.0",
+      "status": "update",
+      "apps": [
+        {
+          "app": "server",
+          "image": "twentycrm/twenty",
+          "tag": "v2.74.0",
+          "latest_in_major": "v2.75.3",
+          "latest": "v2.75.3",
+          "status": "update"
+        },
+        {
+          "app": "worker",
+          "image": "twentycrm/twenty",
+          "tag": "v2.74.0",
+          "latest_in_major": "v2.75.3",
+          "latest": "v2.75.3",
+          "status": "update"
+        }
+      ]
+    },
+    "typesense": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "typesense",
+          "image": "typesense/typesense",
+          "tag": "30.2",
+          "latest_in_major": "30.2",
+          "latest": "30.2",
+          "status": "current"
+        }
+      ]
+    },
     "umami": {
       "version": "1.1.0",
       "status": "current",
@@ -749,6 +1219,20 @@
           "tag": "postgresql-v2.20.2",
           "latest_in_major": "postgresql-v2.20.2",
           "latest": "postgresql-v2.20.2",
+          "status": "current"
+        }
+      ]
+    },
+    "unleash": {
+      "version": "1.0.0",
+      "status": "current",
+      "apps": [
+        {
+          "app": "unleash",
+          "image": "unleashorg/unleash-server",
+          "tag": "8.4.0",
+          "latest_in_major": "8.4.0",
+          "latest": "8.4.0",
           "status": "current"
         }
       ]
@@ -831,8 +1315,8 @@
           "app": "wikijs",
           "image": "ghcr.io/requarks/wiki",
           "tag": "2.5.317",
-          "latest_in_major": "2.5.317",
-          "latest": "3.11.0",
+          "latest_in_major": "2.5.318",
+          "latest": "3.13.0",
           "status": "major"
         }
       ]
