@@ -1,5 +1,5 @@
 {
-  "etag": "\"dbc7d5888e6935a5ac61425b1f198ef71e2334856ae07e558a096e1e645de36b\"",
+  "etag": "\"ee212330d15f1eda88ad65a022cb1baab071a9e3acfcf9cbc236376b37128fb7\"",
   "generatedAt": "",
   "templates": [
     {
@@ -1353,6 +1353,19 @@
       "slug": "nginx",
       "source": "official",
       "versions": [
+        {
+          "version": "1.1.0",
+          "digest": "sha256:6bbe9ac7ce3244dee63892f715fa273f6a078fc13ec0526a7408610d0395eefe",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: nginx\n  displayName: Nginx\n  version: 1.1.0\n  description: Lightweight web server / static site.\n  category: Web\n  icon: https://cdn.simpleicons.org/nginx\n  homepage: https://nginx.org\n  tags: [web, server, static]\nvolumes:\n  - name: html\napplications:\n  - name: nginx\n    image: nginx\n    tag: 1.30-alpine\n    ports:\n      - container: 80\n        scheme: http\n    mounts:\n      - volume: html\n        path: /usr/share/nginx/html\n",
+          "release": {
+            "released": "2026-12-29",
+            "notes": "Adds an `html` volume at `/usr/share/nginx/html` for the site's files, and refreshes the `nginx:1.30-alpine` image.\n\n- If you already mounted your own volume at that path, the deploy fails because two volumes share it. Detach the new `nginx-html` volume and redeploy; your files are not touched.\n- If your site is built into your own image, detach `nginx-html` as well, or it hides the files of later images.\n",
+            "breaking": true,
+            "images": {
+              "nginx": "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+            }
+          }
+        },
         {
           "version": "1.0.0",
           "digest": "sha256:4ed9eabb17eb4a1ad7e7c50c5c10803f246cd3194bdc41d2d92466184f166563",
