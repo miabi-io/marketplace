@@ -1,5 +1,5 @@
 {
-  "etag": "\"dbc7d5888e6935a5ac61425b1f198ef71e2334856ae07e558a096e1e645de36b\"",
+  "etag": "\"ee212330d15f1eda88ad65a022cb1baab071a9e3acfcf9cbc236376b37128fb7\"",
   "generatedAt": "",
   "templates": [
     {
@@ -982,6 +982,12 @@
       "display_name": "Nginx",
       "category": "Web",
       "versions": [
+        {
+          "version": "1.1.0",
+          "digest": "sha256:6bbe9ac7ce3244dee63892f715fa273f6a078fc13ec0526a7408610d0395eefe",
+          "released": "2026-12-29",
+          "breaking": true
+        },
         {
           "version": "1.0.0",
           "digest": "sha256:4ed9eabb17eb4a1ad7e7c50c5c10803f246cd3194bdc41d2d92466184f166563",

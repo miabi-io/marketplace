@@ -1,0 +1,9 @@
+released: "2026-12-29"
+notes: |
+  Adds an `html` volume at `/usr/share/nginx/html` for the site's files, and refreshes the `nginx:1.30-alpine` image.
+
+  - If you already mounted your own volume at that path, the deploy fails because two volumes share it. Detach the new `nginx-html` volume and redeploy; your files are not touched.
+  - If your site is built into your own image, detach `nginx-html` as well, or it hides the files of later images.
+breaking: true
+images:
+  nginx: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
