@@ -1,0 +1,6 @@
+released: "2026-12-29"
+notes: |
+  Image updates:
+  - `lldap`: `lldap/lldap` v0.6.3 → v0.6.4
+images:
+  lldap: sha256:e788c81d3533c9af927d0ec077103f36c298b542223366da965d39ad3af89703
