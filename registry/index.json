@@ -1,5 +1,5 @@
 {
-  "etag": "\"01a43442c8c421789ec816864ef7b6d97ed44be88d07c5fb1a161823691ddfa9\"",
+  "etag": "\"dbc7d5888e6935a5ac61425b1f198ef71e2334856ae07e558a096e1e645de36b\"",
   "generatedAt": "",
   "templates": [
     {
@@ -473,6 +473,11 @@
       "display_name": "Goma Gateway",
       "category": "Web",
       "versions": [
+        {
+          "version": "1.4.0",
+          "digest": "sha256:9e0ceaaa7dfeb9fa81a2a847d7a783e4a2db20e3b0831daf74a2869d2753ac8f",
+          "released": "2026-12-29"
+        },
         {
           "version": "1.3.0",
           "digest": "sha256:2d44a7bc2f3f123514ea93af6b165a7a07b0e141afc22b99d27e90181c94954c",
