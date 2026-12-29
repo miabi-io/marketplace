@@ -1,5 +1,5 @@
 {
-  "etag": "\"c61775413c863af93df046529d8ef8be8135757dc881fe1210d49016af76fd1c\"",
+  "etag": "\"dd3aae59ff493146a814ad5827e85e642f174d8e763628ada4d2b842c18cb6db\"",
   "generatedAt": "",
   "templates": [
     {
@@ -744,6 +744,11 @@
       "display_name": "LLDAP",
       "category": "Security",
       "versions": [
+        {
+          "version": "1.2.0",
+          "digest": "sha256:461d787cba0f24c18b697626b4f49d2ccc9e8b0710381ed7dda32223212c796e",
+          "released": "2026-12-29"
+        },
         {
           "version": "1.1.0",
           "digest": "sha256:2fb5e75d28636e40787569da376a8f9380214f239abba6f2f34ab369d274b106",
