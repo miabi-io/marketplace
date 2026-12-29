@@ -1,5 +1,5 @@
 {
-  "etag": "\"ee212330d15f1eda88ad65a022cb1baab071a9e3acfcf9cbc236376b37128fb7\"",
+  "etag": "\"c61775413c863af93df046529d8ef8be8135757dc881fe1210d49016af76fd1c\"",
   "generatedAt": "",
   "templates": [
     {
@@ -140,6 +140,18 @@
       "slug": "anubis",
       "source": "official",
       "versions": [
+        {
+          "version": "1.2.0",
+          "digest": "sha256:60d7e4863b990c8bdb634be62f25b20907bc57d84ae722cc9d09217da6245053",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: anubis\n  displayName: Anubis\n  version: 1.2.0\n  description: Web AI firewall that weighs incoming requests with a proof-of-work challenge, keeping scrapers off an upstream app.\n  category: Security\n  icon: https://github.com/TecharoHQ.png\n  homepage: https://anubis.techaro.lol\n  tags: [security, waf, proof-of-work, anti-scraper, reverse-proxy]\n\ninputs:\n  - key: target\n    label: Upstream URL\n    help: The app Anubis protects, reachable on the workspace network — e.g. http://mb-app-mysite:8080.\n    type: string\n    required: true\n    placeholder: http://mb-app-mysite:8080\n  - key: difficulty\n    label: Challenge difficulty\n    help: Leading zeroes the client must find. 4 is the default; raise it only if scrapers are getting through, since every visitor pays the cost.\n    type: number\n    default: \"4\"\n    required: true\n    pattern: '^([1-9]|1[0-9]|2[0-9])$'\n  - key: serve_robots_txt\n    label: Serve robots.txt\n    help: Let Anubis answer /robots.txt with a policy asking well-behaved crawlers to stay away.\n    type: bool\n    default: \"true\"\n  - key: og_passthrough\n    label: Pass through Open Graph tags\n    help: Fetch the upstream's Open Graph tags so link previews keep working for challenged visitors.\n    type: bool\n    default: \"true\"\n\nconfigs:\n  # Shipped as a config so editing it under Configs redeploys Anubis with the new rules.\n  - name: policy\n    mode: \"0644\"\n    files:\n      botPolicy.yaml: |\n        bots:\n          - name: cloudflare-workers\n            headers_regex:\n              CF-Worker: .*\n            action: DENY\n\n          - name: well-known\n            path_regex: ^/.well-known/.*$\n            action: ALLOW\n          - name: favicon\n            path_regex: ^/favicon.ico$\n            action: ALLOW\n          - name: robots-txt\n            path_regex: ^/robots.txt$\n            action: ALLOW\n\n          # A request matching no rule is allowed, so add ALLOW rules for feed readers and monitoring.\n          - name: generic-browser\n            user_agent_regex: Mozilla\n            action: CHALLENGE\n\napplications:\n  - name: anubis\n    primary: true\n    image: ghcr.io/techarohq/anubis\n    tag: \"v1.29.1\"\n    ports:\n      - container: 8923\n        scheme: http\n    env:\n      BIND: \":8923\"\n      TARGET: \"{{ .inputs.target }}\"\n      DIFFICULTY: \"{{ .inputs.difficulty }}\"\n      SERVE_ROBOTS_TXT: \"{{ .inputs.serve_robots_txt }}\"\n      OG_PASSTHROUGH: \"{{ .inputs.og_passthrough }}\"\n      OG_EXPIRY_TIME: \"24h\"\n      POLICY_FNAME: /data/cfg/botPolicy.yaml\n    mounts:\n      - config: policy\n        key: botPolicy.yaml\n        path: /data/cfg/botPolicy.yaml\n    healthcheck:\n      type: command\n      command: anubis --healthcheck\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 10\n",
+          "release": {
+            "released": "2026-12-29",
+            "notes": "Image updates:\n- `anubis`: `ghcr.io/techarohq/anubis` v1.28.2 → v1.29.1\n",
+            "images": {
+              "anubis": "sha256:077444e53e9b6b92ed8c6a71074b5327911109a6a8e1c87b57aa8ef03919f76d"
+            }
+          }
+        },
         {
           "version": "1.1.0",
           "digest": "sha256:87ef18bc36218b1780d963428385694a61841050ec451b3f52349d0f09066186",
