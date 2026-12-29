@@ -1,0 +1,6 @@
+released: "2026-12-29"
+notes: |
+  Image updates:
+  - `anubis`: `ghcr.io/techarohq/anubis` v1.28.2 → v1.29.1
+images:
+  anubis: sha256:077444e53e9b6b92ed8c6a71074b5327911109a6a8e1c87b57aa8ef03919f76d

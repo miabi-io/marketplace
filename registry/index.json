@@ -1,5 +1,5 @@
 {
-  "etag": "\"ee212330d15f1eda88ad65a022cb1baab071a9e3acfcf9cbc236376b37128fb7\"",
+  "etag": "\"c61775413c863af93df046529d8ef8be8135757dc881fe1210d49016af76fd1c\"",
   "generatedAt": "",
   "templates": [
     {
@@ -93,6 +93,11 @@
       "display_name": "Anubis",
       "category": "Security",
       "versions": [
+        {
+          "version": "1.2.0",
+          "digest": "sha256:60d7e4863b990c8bdb634be62f25b20907bc57d84ae722cc9d09217da6245053",
+          "released": "2026-12-29"
+        },
         {
           "version": "1.1.0",
           "digest": "sha256:87ef18bc36218b1780d963428385694a61841050ec451b3f52349d0f09066186",
