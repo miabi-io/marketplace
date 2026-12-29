@@ -118,7 +118,6 @@ const summary = computed(() => provision(props.item))
 }
 
 .desc {
-  flex: 1;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--text-secondary);
@@ -135,6 +134,7 @@ const summary = computed(() => provision(props.item))
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--border-secondary);
   font-size: 12px;
