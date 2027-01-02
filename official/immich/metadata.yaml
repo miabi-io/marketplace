@@ -1,0 +1,5 @@
+sourceRepo: https://github.com/immich-app/immich
+keywords: [google photos, icloud photos, photo backup, gallery, photoprism]
+updates:
+  postgres:
+    hold: Pinned to the version Immich's release compose ships; a newer Postgres major or VectorChord needs a migration.

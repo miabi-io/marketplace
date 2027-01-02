@@ -1,0 +1,91 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: copyparty
+  displayName: copyparty
+  version: 1.0.0
+  description: File server for the browser, with resumable uploads of any size, WebDAV, media playback, thumbnails and search.
+  category: Storage
+  icon: https://github.com/9001/copyparty/raw/hovudstraum/docs/logo.svg
+  homepage: https://github.com/9001/copyparty
+  tags: [files, file-sharing, upload, webdav, storage, self-hosted]
+  minMiabi: "1.10.37" # ${{ env.* }} in config files, strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address copyparty is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://files.example.com
+  - key: admin_user
+    label: Admin username
+    type: string
+    required: true
+    default: admin
+    pattern: "^[A-Za-z0-9_-]+$"
+  - key: admin_password
+    label: Admin password
+    help: Letters, digits, dashes and underscores. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+volumes:
+  - name: files
+  - name: state
+configs:
+  - name: config
+    sensitive: true
+    files:
+      copyparty.conf: |
+        [global]
+          usernames      # sign in with a username and a password
+          e2dsa, e2ts    # index files and media tags for search
+          hist: /cfg/hists
+          # Trust the client address sent by the gateway, which failed-login bans rely on.
+          xff-src: lan
+          rproxy: -1
+
+        [accounts]
+          # copyparty does not expand its own ${VAR} here, so Miabi fills this in at deploy.
+          {{ .inputs.admin_user }}: ${{ env.COPYPARTY_ADMIN_PASSWORD }}
+
+        # Nobody gets in without an account. To share a folder publicly, add a volume with "r: *".
+        [/]
+          /w
+          accs:
+            rwmda: {{ .inputs.admin_user }}
+applications:
+  - name: copyparty
+    primary: true
+    image: copyparty/ac
+    tag: "1.20.29"
+    # Two copies would fight over the same index.
+    strategy: recreate
+    ports:
+      - container: 3923
+        scheme: http
+    env:
+      COPYPARTY_ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+    secretEnv:
+      - COPYPARTY_ADMIN_PASSWORD
+    mounts:
+      - volume: files
+        path: /w
+      - volume: state
+        path: /cfg
+      - config: config
+        key: copyparty.conf
+        path: /cfg/copyparty.conf
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /?reset=/._
+      port: 3923
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 30
+routes:
+  - app: copyparty
+    host: "{{ .inputs.public_url }}"

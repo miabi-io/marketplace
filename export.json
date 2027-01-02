@@ -1,7 +1,25 @@
 {
-  "etag": "\"0886863699933fcb1ac81a3110484bd4030e12eb817bd802ae242b864ecb9ff6\"",
+  "etag": "\"b28a2b1cb6b384ab46d76c6df006aa9d0f31b431272630e21aebe092080a0116\"",
   "generatedAt": "",
   "templates": [
+    {
+      "name": "2fauth",
+      "slug": "2fauth",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bb76087f9dfc8ebc81209772d90c8dee045b4b0d1616e9bed3e3d28b521b4b50",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: 2fauth\n  displayName: 2FAuth\n  version: 1.0.0\n  description: Web app to manage two-factor authentication accounts and generate their security codes from any browser.\n  category: Security\n  icon: https://github.com/Bubka/2FAuth/raw/master/public/favicon.png\n  homepage: https://docs.2fauth.app\n  tags: [2fa, otp, authenticator, security, self-hosted]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: The address 2FAuth is served on. Passkeys and links depend on it; a route is created when its domain belongs to this workspace.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://2fa.example.com\n  - key: app_key\n    label: Encryption key\n    help: Exactly 32 characters. Protects sessions and, when you turn it on, your stored 2FA secrets. Leave blank to generate one. Keep a copy with your backups, because encrypted data can't be read without it.\n    type: password\n    generate: true\n    length: 32\nvolumes:\n  - name: data\napplications:\n  - name: twofauth\n    primary: true\n    image: 2fauth/2fauth\n    tag: \"10.0.0\"\n    # SQLite: two running copies could corrupt the database.\n    strategy: recreate\n    ports:\n      - container: 8000\n        scheme: http\n    env:\n      APP_URL: \"{{ .inputs.public_url }}\"\n      APP_KEY: \"{{ .inputs.app_key }}\"\n      LOG_CHANNEL: errorlog\n      LOG_LEVEL: notice\n      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7\n      # On by default, which locks out every account until mail is configured.\n      ENFORCE_EMAIL_VERIFICATION: \"false\"\n    secretEnv:\n      - APP_KEY\n    mounts:\n      - volume: data\n        path: /2fauth\n    resources:\n      memory: 256Mi\n    healthcheck:\n      type: http\n      path: /up\n      port: 8000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 4\n      startPeriodSeconds: 90\nroutes:\n  - app: twofauth\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "twofauth": "sha256:b32d2096ea02496bd90d152e2f05f57fff8a048a363589823c554a9e07b55795"
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "actual-budget",
       "slug": "actual-budget",
@@ -208,6 +226,24 @@
       ]
     },
     {
+      "name": "anythingllm",
+      "slug": "anythingllm",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:d266fb2cef99d3abc2450218ccf0ee877417a1d9a6a2ed4c877f52a5e662f004",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: anythingllm\n  displayName: AnythingLLM\n  version: 1.0.0\n  description: Private AI workspace to chat with your documents, build agents and use any model, from Ollama to OpenAI and Anthropic.\n  category: AI\n  icon: https://github.com/Mintplex-Labs.png\n  homepage: https://anythingllm.com\n  tags: [ai, llm, rag, chat, documents, agents]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address AnythingLLM is served on; a route is created when its domain belongs to this workspace.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://ai.example.com\n  - key: password\n    label: Password\n    help: Needed to open the app. Letters, digits, dashes and underscores. Leave blank to generate one. Used on the first start only.\n    type: password\n    generate: true\n    length: 24\n  - key: secret_seed\n    label: Encryption key\n    help: Signs sessions and encrypts stored credentials. Leave blank to generate one. Never change it, or saved credentials can't be read.\n    type: password\n    generate: true\n    length: 48\nvolumes:\n  - name: storage\napplications:\n  - name: anythingllm\n    primary: true\n    image: mintplexlabs/anythingllm\n    tag: \"1.21.0\"\n    # SQLite: two running copies could corrupt the database.\n    strategy: recreate\n    entrypoint: [\"/bin/bash\", \"-c\"]\n    command:\n      - |\n        set -e\n        # Settings changed in the app are saved to server/.env, which a redeploy would discard.\n        env_file=\"$STORAGE_DIR/.env\"\n        if [ ! -e \"$env_file\" ]; then\n          (umask 077; printf \"AUTH_TOKEN='%s'\\n\" \"$INITIAL_PASSWORD\" \u003e \"$env_file\")\n        fi\n        ln -sf \"$env_file\" /app/server/.env\n        unset INITIAL_PASSWORD\n        exec /bin/bash /usr/local/bin/docker-entrypoint.sh\n    ports:\n      - container: 3001\n        scheme: http\n    env:\n      STORAGE_DIR: /app/server/storage\n      INITIAL_PASSWORD: \"{{ .inputs.password }}\"\n      JWT_SECRET: \"jwt-{{ .inputs.secret_seed }}\"\n      SIG_KEY: \"key-{{ .inputs.secret_seed }}\"\n      SIG_SALT: \"salt-{{ .inputs.secret_seed }}\"\n      DISABLE_TELEMETRY: \"true\"\n      # Chromium's own sandbox needs a capability that templates can't request.\n      ANYTHINGLLM_CHROMIUM_ARGS: \"--no-sandbox,--disable-setuid-sandbox\"\n    secretEnv:\n      - INITIAL_PASSWORD\n      - JWT_SECRET\n      - SIG_KEY\n      - SIG_SALT\n    mounts:\n      - volume: storage\n        path: /app/server/storage\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /api/ping\n      port: 3001\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 4\n      startPeriodSeconds: 120\nroutes:\n  - app: anythingllm\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "anythingllm": "sha256:7e2815041a52827b60144367091d8d1277548e8ecfb5accd88b1b81f70f26f86"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "audiobookshelf",
       "slug": "audiobookshelf",
       "source": "official",
@@ -392,6 +428,42 @@
       ]
     },
     {
+      "name": "convertx",
+      "slug": "convertx",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5b690a89d7e13187c4bd5bd11d607a5e4e030091b47a494158ea09b34a00cad6",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: convertx\n  displayName: ConvertX\n  version: 1.0.0\n  description: File converter for the browser, with support for over a thousand formats of images, video, audio, documents and e-books.\n  category: Productivity\n  icon: https://github.com/C4illin/ConvertX/raw/main/images/logo.png\n  homepage: https://github.com/C4illin/ConvertX\n  tags: [converter, files, video, images, documents, self-hosted]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address ConvertX is served on; a route is created when its domain belongs to this workspace. Signing in needs HTTPS.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://convert.example.com\n  - key: jwt_secret\n    label: Session key\n    help: Signs login sessions. Leave blank to generate one; changing it signs everyone out.\n    type: password\n    generate: true\n    length: 48\n  - key: registration\n    label: Open sign-up\n    help: Lets anyone who can reach the page create an account. Off, only the first account can be created.\n    type: bool\n    default: \"false\"\nvolumes:\n  - name: data\napplications:\n  - name: convertx\n    primary: true\n    image: ghcr.io/c4illin/convertx\n    tag: \"v0.20.0\"\n    # SQLite: two running copies could corrupt the database.\n    strategy: recreate\n    ports:\n      - container: 3000\n        scheme: http\n    env:\n      PUID: \"1000\"\n      PGID: \"1000\"\n      JWT_SECRET: \"{{ .inputs.jwt_secret }}\"\n      ACCOUNT_REGISTRATION: \"{{ .inputs.registration }}\"\n    secretEnv:\n      - JWT_SECRET\n    mounts:\n      - volume: data\n        path: /app/data\n    resources:\n      memory: 2Gi\n    healthcheck:\n      type: http\n      path: /healthcheck\n      port: 3000\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 60\nroutes:\n  - app: convertx\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "convertx": "sha256:6259e0c1e063120b1ddbc6937372a83be58182b2c9dc82264f58e100907b3e51"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "copyparty",
+      "slug": "copyparty",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:aa77cd05e8b9f7dc4e8f9ed94dc02e6409b3a1433906445dfeb2379f882b2eb5",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: copyparty\n  displayName: copyparty\n  version: 1.0.0\n  description: File server for the browser, with resumable uploads of any size, WebDAV, media playback, thumbnails and search.\n  category: Storage\n  icon: https://github.com/9001/copyparty/raw/hovudstraum/docs/logo.svg\n  homepage: https://github.com/9001/copyparty\n  tags: [files, file-sharing, upload, webdav, storage, self-hosted]\n  minMiabi: \"1.10.37\" # ${{ env.* }} in config files, strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address copyparty is served on; a route is created when its domain belongs to this workspace.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://files.example.com\n  - key: admin_user\n    label: Admin username\n    type: string\n    required: true\n    default: admin\n    pattern: \"^[A-Za-z0-9_-]+$\"\n  - key: admin_password\n    label: Admin password\n    help: Letters, digits, dashes and underscores. Leave blank to generate one.\n    type: password\n    generate: true\n    length: 24\nvolumes:\n  - name: files\n  - name: state\nconfigs:\n  - name: config\n    sensitive: true\n    files:\n      copyparty.conf: |\n        [global]\n          usernames      # sign in with a username and a password\n          e2dsa, e2ts    # index files and media tags for search\n          hist: /cfg/hists\n          # Trust the client address sent by the gateway, which failed-login bans rely on.\n          xff-src: lan\n          rproxy: -1\n\n        [accounts]\n          # copyparty does not expand its own ${VAR} here, so Miabi fills this in at deploy.\n          {{ .inputs.admin_user }}: ${{ env.COPYPARTY_ADMIN_PASSWORD }}\n\n        # Nobody gets in without an account. To share a folder publicly, add a volume with \"r: *\".\n        [/]\n          /w\n          accs:\n            rwmda: {{ .inputs.admin_user }}\napplications:\n  - name: copyparty\n    primary: true\n    image: copyparty/ac\n    tag: \"1.20.29\"\n    # Two copies would fight over the same index.\n    strategy: recreate\n    ports:\n      - container: 3923\n        scheme: http\n    env:\n      COPYPARTY_ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n    secretEnv:\n      - COPYPARTY_ADMIN_PASSWORD\n    mounts:\n      - volume: files\n        path: /w\n      - volume: state\n        path: /cfg\n      - config: config\n        key: copyparty.conf\n        path: /cfg/copyparty.conf\n    resources:\n      memory: 512Mi\n    healthcheck:\n      type: http\n      path: /?reset=/._\n      port: 3923\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 3\n      startPeriodSeconds: 30\nroutes:\n  - app: copyparty\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "copyparty": "sha256:49ce86721f5506dbc4338c565a9a078c93d3ea5d582bfce6b2f0575cffa7b9b1"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "directus",
       "slug": "directus",
       "source": "official",
@@ -481,6 +553,24 @@
             "released": "2026-09-03",
             "images": {
               "dragonfly": "sha256:18afa43e911f1dff18c7d1eb452361876d9702bb1cdff5c5d75c69617a4065c9"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "etherpad",
+      "slug": "etherpad",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0cf06d97d7f28719d4be11564193ee2edc9e6f8d19f2d92e569b37a72cae120c",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: etherpad\n  displayName: Etherpad\n  version: 1.0.0\n  description: Real-time collaborative text editor where everyone types in the same document at once, with no account needed.\n  category: Productivity\n  icon: https://github.com/ether.png\n  homepage: https://etherpad.org\n  tags: [editor, collaboration, documents, realtime, self-hosted]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: The address Etherpad is served on. The admin sign-in only works on this address; a route is created when its domain belongs to this workspace.\n    type: string\n    required: true\n    pattern: \"^https?://[^/]+$\"\n    placeholder: https://pad.example.com\n  - key: title\n    label: Site title\n    type: string\n    default: Etherpad\n  - key: require_login\n    label: Require a login\n    help: Visitors must sign in as \"user\" before they can open a pad. Off, anyone who can reach the site can create and edit pads.\n    type: bool\n    default: \"false\"\n  - key: user_password\n    label: User password\n    help: Password of the shared \"user\" account. Leave blank to generate one.\n    type: password\n    generate: true\n    length: 24\n  - key: admin_password\n    label: Admin password\n    help: Password of the \"admin\" account, used at /admin. Leave blank to generate one.\n    type: password\n    generate: true\n    length: 24\n  - key: sso_secret\n    label: Sign-in key\n    help: Protects Etherpad's own sign-in service. Leave blank to generate one.\n    type: password\n    generate: true\n    length: 48\ndatabases:\n  - name: db\n    engine: postgres\n    version: \"18-alpine\"\n    placement: auto\nvolumes:\n  - name: plugins\n  - name: var\napplications:\n  - name: etherpad\n    primary: true\n    image: etherpad/etherpad\n    tag: \"3.6.0\"\n    # Open pads live in memory, so two copies would overwrite each other's edits.\n    strategy: recreate\n    ports:\n      - container: 9001\n        scheme: http\n    env:\n      NODE_ENV: production\n      TITLE: \"{{ .inputs.title }}\"\n      PUBLIC_URL: \"{{ .inputs.public_url }}\"\n      TRUST_PROXY: \"true\"\n      REQUIRE_AUTHENTICATION: \"{{ .inputs.require_login }}\"\n      ADMIN_PASSWORD: \"{{ .inputs.admin_password }}\"\n      USER_PASSWORD: \"{{ .inputs.user_password }}\"\n      SSO_ISSUER: \"{{ .inputs.public_url }}\"\n      ADMIN_REDIRECT: \"{{ .inputs.public_url }}/admin/\"\n      USER_REDIRECT: \"{{ .inputs.public_url }}/\"\n      # The image's defaults for these three are public.\n      ADMIN_SECRET: \"admin-{{ .inputs.sso_secret }}\"\n      USER_SECRET: \"user-{{ .inputs.sso_secret }}\"\n      OIDC_COOKIE_KEY: \"cookie-{{ .inputs.sso_secret }}\"\n      DB_TYPE: postgres\n      DB_HOST: \"{{ .databases.db.host }}\"\n      DB_PORT: \"{{ .databases.db.port }}\"\n      DB_NAME: \"{{ .databases.db.name }}\"\n      DB_USER: \"{{ .databases.db.user }}\"\n      DB_PASS: \"{{ .databases.db.password }}\"\n    secretEnv:\n      - ADMIN_PASSWORD\n      - USER_PASSWORD\n      - ADMIN_SECRET\n      - USER_SECRET\n      - OIDC_COOKIE_KEY\n      - DB_PASS\n    mounts:\n      - volume: plugins\n        path: /opt/etherpad-lite/src/plugin_packages\n      - volume: var\n        path: /opt/etherpad-lite/var\n    resources:\n      memory: 768Mi\n    healthcheck:\n      type: http\n      path: /health\n      port: 9001\n      intervalSeconds: 30\n      timeoutSeconds: 5\n      retries: 4\n      startPeriodSeconds: 120\nroutes:\n  - app: etherpad\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "etherpad": "sha256:5dfcfe52bf9dc9f850ab93e4f6bfed1e437eeaf51bed153d746848e863a5ac4c"
             }
           }
         }
@@ -860,6 +950,26 @@
             "released": "2027-01-02",
             "images": {
               "homepage": "sha256:65d652fe02e7372763dbb75cd0d2f537cdbf9c0e9faf2803b27111f0212f4b76"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "immich",
+      "slug": "immich",
+      "source": "official",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0d3c953dc0787518e672aa7a8daa61603b86f4ad6511f4614c7a4ebb90d5edfc",
+          "manifest": "apiVersion: miabi.io/v1\nkind: Template\nmetadata:\n  name: immich\n  displayName: Immich\n  version: 1.0.0\n  description: Photo and video backup for your phone and browser, with albums, sharing, a map, and search by faces, objects and text.\n  category: Media\n  icon: https://github.com/immich-app.png\n  homepage: https://immich.app\n  tags: [photos, videos, backup, gallery, media]\n  minMiabi: \"1.10.37\" # strategy\ninputs:\n  - key: public_url\n    label: Public URL\n    help: Optional. The address Immich is served on, also used by the mobile app; a route is created when its domain belongs to this workspace.\n    type: string\n    pattern: \"^(https?://[^/]+)?$\"\n    placeholder: https://photos.example.com\n  - key: machine_learning\n    label: Smart search and face recognition\n    help: Runs the machine learning service. Uses up to 4 GB more memory. Off, photos can still be searched by date, place and filename.\n    type: bool\n    default: \"true\"\n  - key: db_password\n    label: Database password\n    help: Letters and digits only. Leave blank to generate one.\n    type: password\n    generate: true\n    length: 32\ndatabases:\n  - name: redis\n    engine: redis\n    version: \"8-alpine\"\n    placement: dedicated\nvolumes:\n  - name: photos\n  - name: cache\n  - name: postgres\n  - name: models\nstack:\n  description: Immich server and machine learning, with PostgreSQL (VectorChord) and Redis.\napplications:\n  - name: server\n    primary: true\n    image: ghcr.io/immich-app/immich-server\n    tag: \"v4.0.1\"\n    # Only one copy may run migrations and background jobs.\n    strategy: recreate\n    command:\n      - |\n        until (exec 3\u003c\u003e\"/dev/tcp/$DB_HOSTNAME/5432\") 2\u003e/dev/null; do\n          echo \"waiting for PostgreSQL\"\n          sleep 2\n        done\n        exec start.sh\n    ports:\n      - container: 2283\n        scheme: http\n    env:\n      DB_HOSTNAME: \"{{ .applications.postgres.alias }}\"\n      DB_USERNAME: postgres\n      DB_PASSWORD: \"{{ .inputs.db_password }}\"\n      DB_DATABASE_NAME: immich\n      REDIS_HOSTNAME: \"{{ .databases.redis.host }}\"\n      REDIS_PORT: \"{{ .databases.redis.port }}\"\n      REDIS_PASSWORD: \"{{ .databases.redis.password }}\"\n      IMMICH_CONFIG_MACHINE_LEARNING_ENABLED: \"{{ .inputs.machine_learning }}\"\n      # An empty value is ignored.\n      IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ if eq .inputs.machine_learning \"true\" }}http://{{ .applications.ml.alias }}:3003{{ end }}'\n      IMMICH_CONFIG_SERVER_EXTERNAL_DOMAIN: \"{{ .inputs.public_url }}\"\n      IMMICH_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7\n    secretEnv:\n      - DB_PASSWORD\n      - REDIS_PASSWORD\n    mounts:\n      - volume: photos\n        path: /data\n      - volume: cache\n        path: /cache\n    resources:\n      memory: 4Gi\n    healthcheck:\n      type: http\n      path: /api/server/ping\n      port: 2283\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 5\n      startPeriodSeconds: 180\n  - name: ml\n    when: { input: machine_learning, equals: \"true\" }\n    image: ghcr.io/immich-app/immich-machine-learning\n    tag: \"v4.0.1\"\n    mounts:\n      - volume: models\n        path: /cache\n    resources:\n      memory: 4Gi\n    healthcheck:\n      type: http\n      path: /ping\n      port: 3003\n      intervalSeconds: 30\n      timeoutSeconds: 10\n      retries: 5\n      startPeriodSeconds: 120\n  - name: postgres\n    image: ghcr.io/immich-app/postgres\n    tag: \"19-vectorchord1.5.0\"\n    strategy: recreate\n    # Containers get 64 MB of /dev/shm, too little for parallel index builds.\n    command: [\"postgres\", \"-c\", \"config_file=/etc/postgresql/postgresql.conf\", \"-c\", \"dynamic_shared_memory_type=mmap\"]\n    env:\n      POSTGRES_USER: postgres\n      POSTGRES_PASSWORD: \"{{ .inputs.db_password }}\"\n      POSTGRES_DB: immich\n      POSTGRES_INITDB_ARGS: \"--data-checksums\"\n    secretEnv:\n      - POSTGRES_PASSWORD\n    mounts:\n      - volume: postgres\n        path: /var/lib/postgresql\n    resources:\n      memory: 1Gi\n    healthcheck:\n      type: command\n      command: pg_isready -h 127.0.0.1 -U postgres -d immich\n      intervalSeconds: 15\n      timeoutSeconds: 5\n      retries: 5\n      startPeriodSeconds: 60\nroutes:\n  - app: server\n    host: \"{{ .inputs.public_url }}\"\n",
+          "release": {
+            "released": "2027-01-02",
+            "images": {
+              "ml": "sha256:0d8d2f2fcb6da353f4b1ed033300f96748b4a22153bea0d7c47f95053637ccc5",
+              "postgres": "sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3",
+              "server": "sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907"
             }
           }
         }

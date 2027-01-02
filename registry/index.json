@@ -1,7 +1,21 @@
 {
-  "etag": "\"0886863699933fcb1ac81a3110484bd4030e12eb817bd802ae242b864ecb9ff6\"",
+  "etag": "\"b28a2b1cb6b384ab46d76c6df006aa9d0f31b431272630e21aebe092080a0116\"",
   "generatedAt": "",
   "templates": [
+    {
+      "name": "2fauth",
+      "slug": "2fauth",
+      "source": "official",
+      "display_name": "2FAuth",
+      "category": "Security",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:bb76087f9dfc8ebc81209772d90c8dee045b4b0d1616e9bed3e3d28b521b4b50",
+          "released": "2027-01-02"
+        }
+      ]
+    },
     {
       "name": "actual-budget",
       "slug": "actual-budget",
@@ -138,6 +152,20 @@
       ]
     },
     {
+      "name": "anythingllm",
+      "slug": "anythingllm",
+      "source": "official",
+      "display_name": "AnythingLLM",
+      "category": "AI",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:d266fb2cef99d3abc2450218ccf0ee877417a1d9a6a2ed4c877f52a5e662f004",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
       "name": "audiobookshelf",
       "slug": "audiobookshelf",
       "source": "official",
@@ -263,6 +291,34 @@
       ]
     },
     {
+      "name": "convertx",
+      "slug": "convertx",
+      "source": "official",
+      "display_name": "ConvertX",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:5b690a89d7e13187c4bd5bd11d607a5e4e030091b47a494158ea09b34a00cad6",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
+      "name": "copyparty",
+      "slug": "copyparty",
+      "source": "official",
+      "display_name": "copyparty",
+      "category": "Storage",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:aa77cd05e8b9f7dc4e8f9ed94dc02e6409b3a1433906445dfeb2379f882b2eb5",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
       "name": "directus",
       "slug": "directus",
       "source": "official",
@@ -333,6 +389,20 @@
           "version": "1.0.0",
           "digest": "sha256:3b8df1be52df1b2f8a03ca935f825a1c82951543ea43ed2a743611bb4feebf31",
           "released": "2026-09-03"
+        }
+      ]
+    },
+    {
+      "name": "etherpad",
+      "slug": "etherpad",
+      "source": "official",
+      "display_name": "Etherpad",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0cf06d97d7f28719d4be11564193ee2edc9e6f8d19f2d92e569b37a72cae120c",
+          "released": "2027-01-02"
         }
       ]
     },
@@ -588,6 +658,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:33d9653eec1c4b64c4e57921837d16c9231125e122e964699425eea146f1f2f9",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
+      "name": "immich",
+      "slug": "immich",
+      "source": "official",
+      "display_name": "Immich",
+      "category": "Media",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:0d3c953dc0787518e672aa7a8daa61603b86f4ad6511f4614c7a4ebb90d5edfc",
           "released": "2027-01-02"
         }
       ]

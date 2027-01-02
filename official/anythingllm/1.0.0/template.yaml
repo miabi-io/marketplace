@@ -1,0 +1,85 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: anythingllm
+  displayName: AnythingLLM
+  version: 1.0.0
+  description: Private AI workspace to chat with your documents, build agents and use any model, from Ollama to OpenAI and Anthropic.
+  category: AI
+  icon: https://github.com/Mintplex-Labs.png
+  homepage: https://anythingllm.com
+  tags: [ai, llm, rag, chat, documents, agents]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address AnythingLLM is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://ai.example.com
+  - key: password
+    label: Password
+    help: Needed to open the app. Letters, digits, dashes and underscores. Leave blank to generate one. Used on the first start only.
+    type: password
+    generate: true
+    length: 24
+  - key: secret_seed
+    label: Encryption key
+    help: Signs sessions and encrypts stored credentials. Leave blank to generate one. Never change it, or saved credentials can't be read.
+    type: password
+    generate: true
+    length: 48
+volumes:
+  - name: storage
+applications:
+  - name: anythingllm
+    primary: true
+    image: mintplexlabs/anythingllm
+    tag: "1.21.0"
+    # SQLite: two running copies could corrupt the database.
+    strategy: recreate
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        # Settings changed in the app are saved to server/.env, which a redeploy would discard.
+        env_file="$STORAGE_DIR/.env"
+        if [ ! -e "$env_file" ]; then
+          (umask 077; printf "AUTH_TOKEN='%s'\n" "$INITIAL_PASSWORD" > "$env_file")
+        fi
+        ln -sf "$env_file" /app/server/.env
+        unset INITIAL_PASSWORD
+        exec /bin/bash /usr/local/bin/docker-entrypoint.sh
+    ports:
+      - container: 3001
+        scheme: http
+    env:
+      STORAGE_DIR: /app/server/storage
+      INITIAL_PASSWORD: "{{ .inputs.password }}"
+      JWT_SECRET: "jwt-{{ .inputs.secret_seed }}"
+      SIG_KEY: "key-{{ .inputs.secret_seed }}"
+      SIG_SALT: "salt-{{ .inputs.secret_seed }}"
+      DISABLE_TELEMETRY: "true"
+      # Chromium's own sandbox needs a capability that templates can't request.
+      ANYTHINGLLM_CHROMIUM_ARGS: "--no-sandbox,--disable-setuid-sandbox"
+    secretEnv:
+      - INITIAL_PASSWORD
+      - JWT_SECRET
+      - SIG_KEY
+      - SIG_SALT
+    mounts:
+      - volume: storage
+        path: /app/server/storage
+    resources:
+      memory: 2Gi
+    healthcheck:
+      type: http
+      path: /api/ping
+      port: 3001
+      intervalSeconds: 30
+      timeoutSeconds: 10
+      retries: 4
+      startPeriodSeconds: 120
+routes:
+  - app: anythingllm
+    host: "{{ .inputs.public_url }}"

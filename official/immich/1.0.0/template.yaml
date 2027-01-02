@@ -1,0 +1,135 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: immich
+  displayName: Immich
+  version: 1.0.0
+  description: Photo and video backup for your phone and browser, with albums, sharing, a map, and search by faces, objects and text.
+  category: Media
+  icon: https://github.com/immich-app.png
+  homepage: https://immich.app
+  tags: [photos, videos, backup, gallery, media]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address Immich is served on, also used by the mobile app; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://photos.example.com
+  - key: machine_learning
+    label: Smart search and face recognition
+    help: Runs the machine learning service. Uses up to 4 GB more memory. Off, photos can still be searched by date, place and filename.
+    type: bool
+    default: "true"
+  - key: db_password
+    label: Database password
+    help: Letters and digits only. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 32
+databases:
+  - name: redis
+    engine: redis
+    version: "8-alpine"
+    placement: dedicated
+volumes:
+  - name: photos
+  - name: cache
+  - name: postgres
+  - name: models
+stack:
+  description: Immich server and machine learning, with PostgreSQL (VectorChord) and Redis.
+applications:
+  - name: server
+    primary: true
+    image: ghcr.io/immich-app/immich-server
+    tag: "v4.0.1"
+    # Only one copy may run migrations and background jobs.
+    strategy: recreate
+    command:
+      - |
+        until (exec 3<>"/dev/tcp/$DB_HOSTNAME/5432") 2>/dev/null; do
+          echo "waiting for PostgreSQL"
+          sleep 2
+        done
+        exec start.sh
+    ports:
+      - container: 2283
+        scheme: http
+    env:
+      DB_HOSTNAME: "{{ .applications.postgres.alias }}"
+      DB_USERNAME: postgres
+      DB_PASSWORD: "{{ .inputs.db_password }}"
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: "{{ .databases.redis.host }}"
+      REDIS_PORT: "{{ .databases.redis.port }}"
+      REDIS_PASSWORD: "{{ .databases.redis.password }}"
+      IMMICH_CONFIG_MACHINE_LEARNING_ENABLED: "{{ .inputs.machine_learning }}"
+      # An empty value is ignored.
+      IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ if eq .inputs.machine_learning "true" }}http://{{ .applications.ml.alias }}:3003{{ end }}'
+      IMMICH_CONFIG_SERVER_EXTERNAL_DOMAIN: "{{ .inputs.public_url }}"
+      IMMICH_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7
+    secretEnv:
+      - DB_PASSWORD
+      - REDIS_PASSWORD
+    mounts:
+      - volume: photos
+        path: /data
+      - volume: cache
+        path: /cache
+    resources:
+      memory: 4Gi
+    healthcheck:
+      type: http
+      path: /api/server/ping
+      port: 2283
+      intervalSeconds: 30
+      timeoutSeconds: 10
+      retries: 5
+      startPeriodSeconds: 180
+  - name: ml
+    when: { input: machine_learning, equals: "true" }
+    image: ghcr.io/immich-app/immich-machine-learning
+    tag: "v4.0.1"
+    mounts:
+      - volume: models
+        path: /cache
+    resources:
+      memory: 4Gi
+    healthcheck:
+      type: http
+      path: /ping
+      port: 3003
+      intervalSeconds: 30
+      timeoutSeconds: 10
+      retries: 5
+      startPeriodSeconds: 120
+  - name: postgres
+    image: ghcr.io/immich-app/postgres
+    tag: "19-vectorchord1.5.0"
+    strategy: recreate
+    # Containers get 64 MB of /dev/shm, too little for parallel index builds.
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "dynamic_shared_memory_type=mmap"]
+    env:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "{{ .inputs.db_password }}"
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    secretEnv:
+      - POSTGRES_PASSWORD
+    mounts:
+      - volume: postgres
+        path: /var/lib/postgresql
+    resources:
+      memory: 1Gi
+    healthcheck:
+      type: command
+      command: pg_isready -h 127.0.0.1 -U postgres -d immich
+      intervalSeconds: 15
+      timeoutSeconds: 5
+      retries: 5
+      startPeriodSeconds: 60
+routes:
+  - app: server
+    host: "{{ .inputs.public_url }}"
