@@ -128,7 +128,8 @@
         "properties": {
           "app": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Application to route to; it must declare a port." },
           "host": { "type": "string", "minLength": 1, "description": "A URL or hostname taken from an input, e.g. \"{{ .inputs.public_url }}\"; only its hostname is used." },
-          "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Container port; defaults to the application's first port." }
+          "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Container port; defaults to the application's first port." },
+          "path": { "type": "string", "pattern": "^/[A-Za-z0-9._~/-]*$", "description": "Path prefix the route serves (default /), so several applications can share one host; the longest match wins. Requires minMiabi 1.10.42." }
         }
       }
     },

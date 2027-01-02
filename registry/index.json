@@ -1,5 +1,5 @@
 {
-  "etag": "\"dd3aae59ff493146a814ad5827e85e642f174d8e763628ada4d2b842c18cb6db\"",
+  "etag": "\"3ddda74842c4a462e54314095ac14959a09f9ea9658d10d3658cb2436e68224e\"",
   "generatedAt": "",
   "templates": [
     {
@@ -968,6 +968,20 @@
           "version": "1.0.0",
           "digest": "sha256:02acb9dbc095877d3717d1a049f03ebdeb4e4c6ecf739120ab0d864d34787f98",
           "released": "2026-08-09"
+        }
+      ]
+    },
+    {
+      "name": "netbird",
+      "slug": "netbird",
+      "source": "official",
+      "display_name": "NetBird",
+      "category": "Networking",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:ba2ea56a050e11875cc15680d7e5ea957e93fa19babdc2a05bd116806f0a9b72",
+          "released": "2027-01-02"
         }
       ]
     },

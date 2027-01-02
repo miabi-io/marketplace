@@ -1,0 +1,205 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: netbird
+  displayName: NetBird
+  version: 1.0.0
+  description: Private WireGuard mesh network for your laptops, servers and phones, with access policies, private DNS and single sign-on. Runs the NetBird server and its dashboard on PostgreSQL.
+  category: Networking
+  icon: https://github.com/netbirdio.png
+  homepage: https://netbird.io
+  tags: [vpn, wireguard, mesh, network, zero-trust, remote-access, self-hosted]
+  minMiabi: "1.10.42" # route paths
+
+inputs:
+  - key: domain
+    label: Domain
+    help: 'The hostname NetBird is served on, without https://. Devices store it when they connect, so changing it later means reconnecting every device.'
+    type: string
+    required: true
+    placeholder: netbird.example.com
+    pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+  - key: store_key
+    label: Encryption key
+    help: Encrypts sensitive fields in the database. Leave blank to generate one. Keep a copy with your backups and never change it, or the existing data cannot be read.
+    type: password
+    generate: true
+    length: 64
+  - key: relay_secret
+    label: Relay secret
+    help: Signs the credentials devices use on the relay. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 48
+
+databases:
+  - name: main
+    engine: postgres
+    version: "18-alpine"
+    placement: auto
+  - name: events
+    engine: postgres
+    version: "18-alpine"
+    placement: auto
+  - name: idp
+    engine: postgres
+    version: "18-alpine"
+    placement: auto
+
+volumes:
+  - name: data
+
+configs:
+  - name: server
+    sensitive: true
+    files:
+      config.yaml: |
+        server:
+          listenAddress: ":443"
+          exposedAddress: "https://{{ .inputs.domain }}:443"
+          stunPorts:
+            - 3478
+          metricsPort: 9090
+          healthcheckAddress: ":9000"
+          logLevel: "info"
+          logFile: "console"
+          # NB_AUTH_SECRET overrides this.
+          authSecret: "set-by-env"
+          dataDir: "/var/lib/netbird/"
+          tls:
+            certFile: "/etc/netbird-tls/tls.crt"
+            keyFile: "/etc/netbird-tls/tls.key"
+          auth:
+            issuer: "https://{{ .inputs.domain }}/oauth2"
+            localAuthDisabled: false
+            signKeyRefreshEnabled: true
+            dashboardRedirectURIs:
+              - "https://{{ .inputs.domain }}/nb-auth"
+              - "https://{{ .inputs.domain }}/nb-silent-auth"
+            cliRedirectURIs:
+              - "http://localhost:53000/"
+          store:
+            engine: "postgres"
+            dsn: "host={{ .databases.main.host }} port={{ .databases.main.port }} user={{ .databases.main.user }} password=${{ env.MAIN_DB_PASSWORD }} dbname={{ .databases.main.name }} sslmode=disable"
+            # Set through NB_STORE_ENCRYPTION_KEY by the entrypoint.
+            encryptionKey: ""
+          activityStore:
+            engine: "postgres"
+            dsn: "host={{ .databases.events.host }} port={{ .databases.events.port }} user={{ .databases.events.user }} password=${{ env.EVENTS_DB_PASSWORD }} dbname={{ .databases.events.name }} sslmode=disable"
+          authStore:
+            engine: "postgres"
+            dsn: "host={{ .databases.idp.host }} port={{ .databases.idp.port }} user={{ .databases.idp.user }} password=${{ env.IDP_DB_PASSWORD }} dbname={{ .databases.idp.name }} sslmode=disable"
+          reverseProxy:
+            trustedHTTPProxiesCount: 1
+
+stack:
+  description: NetBird server and dashboard, sharing one hostname.
+
+applications:
+  - name: server
+    primary: true
+    image: netbirdio/netbird-server
+    tag: "0.86.1"
+    # Peer state is in memory and the STUN port is fixed, so two copies cannot run at once.
+    strategy: recreate
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        # NetBird wants exactly 32 bytes in base64, which a generated input is not.
+        NB_STORE_ENCRYPTION_KEY="$(printf %s "$NETBIRD_STORE_KEY" | openssl dgst -sha256 -binary | openssl base64 -A)"
+        export NB_STORE_ENCRYPTION_KEY
+        unset NETBIRD_STORE_KEY
+        # gRPC needs HTTP/2, which the gateway speaks only to an https app; only the gateway sees this certificate.
+        mkdir -p /etc/netbird-tls
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+          -subj "/CN=netbird-server" -addext "subjectAltName=DNS:netbird-server" \
+          -keyout /etc/netbird-tls/tls.key -out /etc/netbird-tls/tls.crt 2>/dev/null
+        exec /go/bin/netbird-server --config /etc/netbird/config.yaml
+    ports:
+      - container: 443
+        scheme: https
+    env:
+      NETBIRD_STORE_KEY: "{{ .inputs.store_key }}"
+      NB_AUTH_SECRET: "{{ .inputs.relay_secret }}"
+      MAIN_DB_PASSWORD: "{{ .databases.main.password }}"
+      EVENTS_DB_PASSWORD: "{{ .databases.events.password }}"
+      IDP_DB_PASSWORD: "{{ .databases.idp.password }}"
+    secretEnv:
+      - NETBIRD_STORE_KEY
+      - NB_AUTH_SECRET
+      - MAIN_DB_PASSWORD
+      - EVENTS_DB_PASSWORD
+      - IDP_DB_PASSWORD
+    mounts:
+      - volume: data
+        path: /var/lib/netbird
+      - config: server
+        key: config.yaml
+        path: /etc/netbird/config.yaml
+    resources:
+      memory: 512Mi
+    healthcheck:
+      # NetBird's own /health probes the public URL, so it fails until the domain is live.
+      type: command
+      command: openssl s_client -connect localhost:443 </dev/null >/dev/null 2>&1
+      intervalSeconds: 15
+      timeoutSeconds: 5
+      retries: 4
+      startPeriodSeconds: 120
+
+  - name: dashboard
+    image: netbirdio/dashboard
+    tag: "v2.104.0"
+    ports:
+      - container: 80
+        scheme: http
+    env:
+      NETBIRD_MGMT_API_ENDPOINT: "https://{{ .inputs.domain }}"
+      NETBIRD_MGMT_GRPC_API_ENDPOINT: "https://{{ .inputs.domain }}"
+      AUTH_AUDIENCE: netbird-dashboard
+      AUTH_CLIENT_ID: netbird-dashboard
+      AUTH_CLIENT_SECRET: ""
+      AUTH_AUTHORITY: "https://{{ .inputs.domain }}/oauth2"
+      USE_AUTH0: "false"
+      AUTH_SUPPORTED_SCOPES: openid profile email groups
+      AUTH_REDIRECT_URI: /nb-auth
+      AUTH_SILENT_REDIRECT_URI: /nb-silent-auth
+      NGINX_SSL_PORT: "443"
+      LETSENCRYPT_DOMAIN: none
+    resources:
+      memory: 128Mi
+    healthcheck:
+      type: http
+      path: /
+      port: 80
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20
+
+# Created on install when the domain belongs to this workspace; skipped with a warning otherwise.
+routes:
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /management.ManagementService
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /signalexchange.SignalExchange
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /management.ProxyService
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /relay
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /ws-proxy
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /api
+  - app: server
+    host: "{{ .inputs.domain }}"
+    path: /oauth2
+  - app: dashboard
+    host: "{{ .inputs.domain }}"
