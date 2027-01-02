@@ -1,0 +1,654 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: homepage
+  displayName: Homepage
+  version: 1.0.0
+  description: Customizable start page for your services, with live widgets and a login. Can show your Miabi workspace at a glance, from app status and deployments to traffic and quota.
+  category: Productivity
+  icon: https://github.com/gethomepage.png
+  homepage: https://gethomepage.dev
+  tags: [dashboard, startpage, monitoring, widgets, self-hosted]
+  minMiabi: "1.10.40" # sorted lists read by the workspace tiles
+inputs:
+  - key: domain
+    label: Domain
+    help: The hostname Homepage is served on, without https://. Homepage answers on this name only. A route is created when it belongs to this workspace.
+    type: string
+    required: true
+    placeholder: home.example.com
+    pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+  - key: password
+    label: Password
+    help: Sign-in for the dashboard. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+  - key: auth_secret
+    label: Session key
+    help: Signs login sessions, at least 32 characters. Leave blank to generate one; changing it signs everyone out.
+    type: password
+    generate: true
+    length: 48
+  - key: miabi_api_key
+    label: Miabi API key
+    help: Optional. A secret holding a read-only API key of this workspace. Fills the dashboard with this workspace's apps, deployments, traffic and usage. Leave blank for an empty starter page.
+    type: secret
+  - key: miabi_url
+    label: Miabi console URL
+    help: Needed with the API key. Your console's address, without a trailing slash.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://miabi.example.com
+volumes:
+  - name: config
+configs:
+  # Copied from https://github.com/miabi-io/miabi-homepage; Homepage uses {{ }} itself.
+  - name: dashboard
+    delimiters: ["<<", ">>"]
+    files:
+      settings.yaml: |
+        << if .inputs.miabi_api_key ->>
+        title: Miabi · {{HOMEPAGE_VAR_MIABI_WORKSPACE}}
+        description: Workspace dashboard for Miabi
+        favicon: https://miabi.io/logo-gradient.svg
+
+        theme: dark
+        color: slate
+        headerStyle: boxed
+        statusStyle: dot
+        hideVersion: true
+        useEqualHeights: true
+        target: _blank
+
+        layout:
+          Workspace:
+            style: row
+            columns: 4
+            icon: https://miabi.io/logo-white.svg
+          Traffic:
+            style: row
+            columns: 4
+            icon: mdi-chart-line
+          Applications:
+            style: row
+            columns: 3
+            icon: mdi-application-cog
+          Data:
+            style: row
+            columns: 3
+            icon: mdi-database-outline
+          Platform:
+            style: row
+            columns: 4
+            icon: mdi-server-network
+
+        quicklaunch:
+          searchDescriptions: true
+          hideInternetSearch: true
+          showSearchSuggestions: false
+        <<- else ->>
+        title: Homepage
+        theme: dark
+        color: slate
+        headerStyle: boxed
+        statusStyle: dot
+        <<- end >>
+      services.yaml: |
+        << if .inputs.miabi_api_key ->>
+        - Workspace:
+            - Overview:
+                icon: https://miabi.io/logo-white.svg
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/apps?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Apps, databases & stacks
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/overview"
+                  refreshInterval: 30000
+                  headers: &miabi_auth
+                    Authorization: "Bearer {{HOMEPAGE_VAR_MIABI_API_KEY}}"
+                    Accept: application/json
+                  mappings:
+                    - field: { data: total_apps }
+                      label: Apps
+                      format: number
+                    - field: { data: running }
+                      label: Running
+                      format: number
+                    - field: { data: failed }
+                      label: Failed
+                      format: number
+                    - field: { data: databases }
+                      label: Databases
+                      format: number
+
+            - Live usage:
+                icon: mdi-gauge
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/metrics?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Aggregated container stats, right now
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/usage/live"
+                  refreshInterval: 10000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: containers }
+                      label: Containers
+                      format: number
+                    - field: { data: cpu_cores }
+                      label: CPU
+                      format: float
+                      suffix: " cores"
+                    - field: { data: memory_bytes }
+                      label: Memory
+                      format: bytes
+                    - field: { data: net_tx_bytes }
+                      label: Net out
+                      format: bytes
+
+            - Plan & quota:
+                icon: mdi-chart-donut
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/workspaces?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Reserved resources against plan limits
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/usage"
+                  refreshInterval: 120000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: plan_name }
+                      label: Plan
+                      remap:
+                        - value: ""
+                          to: Unlimited
+                    - field: { data: { apps: used } }
+                      label: Apps
+                      format: number
+                    - field: { data: { memory_mb: used } }
+                      label: Memory
+                      format: bytes
+                      scale: 1048576
+                    - field: { data: { storage_mb: used } }
+                      label: Storage
+                      format: bytes
+                      scale: 1048576
+
+            - Visitors now:
+                icon: mdi-account-eye
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/analytics/web?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Active in the last 5 min
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/analytics/live"
+                  refreshInterval: 15000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: visitors }
+                      label: Live visitors
+                      format: number
+
+        - Traffic:
+            - HTTP · last 24h:
+                icon: mdi-swap-vertical
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/analytics/http?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Requests through the gateway
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/analytics/summary?range=24h"
+                  refreshInterval: 60000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: { totals: requests } }
+                      label: Requests
+                      format: number
+                    - field: { data: { totals: unique_visitors } }
+                      label: Visitors
+                      format: number
+                    - field: { data: { totals: error_rate } }
+                      label: Errors
+                      format: percent
+                      scale: 100
+                    - field: { data: { totals: bytes_out } }
+                      label: Egress
+                      format: bytes
+
+            - Performance · last 24h:
+                icon: mdi-timer-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/analytics/performance?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Gateway latency percentiles
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/analytics/summary?range=24h"
+                  refreshInterval: 60000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: { totals: p50_latency_ms } }
+                      label: p50
+                      format: float
+                      suffix: " ms"
+                    - field: { data: { totals: p95_latency_ms } }
+                      label: p95
+                      format: float
+                      suffix: " ms"
+                    - field: { data: { totals: p99_latency_ms } }
+                      label: p99
+                      format: float
+                      suffix: " ms"
+
+            - Top pages · 24h:
+                icon: mdi-file-chart-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/analytics/web?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Most requested paths
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/analytics?range=24h"
+                  refreshInterval: 300000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data.web.top_paths
+                    name: label
+                    label: count
+                    format: number
+                    limit: 6
+
+            - Status codes · 24h:
+                icon: mdi-list-status
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/analytics/http?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Responses by class
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/analytics/summary?range=24h"
+                  refreshInterval: 60000
+                  headers: *miabi_auth
+                  mappings:
+                    - field: { data: { status: s2xx } }
+                      label: 2xx
+                      format: number
+                    - field: { data: { status: s3xx } }
+                      label: 3xx
+                      format: number
+                    - field: { data: { status: s4xx } }
+                      label: 4xx
+                      format: number
+                    - field: { data: { status: s5xx } }
+                      label: 5xx
+                      format: number
+
+        - Applications:
+            - App status · live:
+                icon: mdi-heart-pulse
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/apps?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Observed state, trouble first
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/apps?live=true&sort=status"
+                  refreshInterval: 30000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data
+                    name: display_name
+                    label: live.status
+                    limit: 12
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/apps/{id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                    remap:
+                      - value: no_container
+                        to: no container
+                      - value: running_job
+                        to: running job
+                      - value: unknown
+                        to: "?"
+
+            - Recently deployed:
+                icon: mdi-rocket-launch-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/apps?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Latest releases first
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/apps?sort=-last_deployed_at"
+                  refreshInterval: 60000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data
+                    name: display_name
+                    label: last_deployed_at
+                    format: relativeDate
+                    style: short
+                    numeric: auto
+                    limit: 8
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/apps/{id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+
+            - Recent events:
+                icon: mdi-timeline-clock-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/events?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Latest app lifecycle events
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/overview"
+                  refreshInterval: 30000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data.recent_events
+                    name: app_display_name
+                    label: type
+                    limit: 8
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/apps/{application_id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+
+        - Data:
+            - Largest databases:
+                icon: mdi-database
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/databases?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: By size on disk
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/databases?sort=-size"
+                  refreshInterval: 300000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data
+                    name: display_name
+                    label: size_bytes
+                    format: bytes
+                    limit: 6
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/databases/{id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+
+            - Largest volumes:
+                icon: mdi-harddisk
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/volumes?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: By size on disk
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/volumes?sort=-size"
+                  refreshInterval: 300000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data
+                    name: display_name
+                    label: size_bytes
+                    format: bytes
+                    limit: 6
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/volumes/{id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+
+            - Stacks:
+                icon: mdi-layers-triple-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/stacks?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Stacks with failing apps first
+                widget:
+                  type: customapi
+                  url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/stacks?sort=status"
+                  refreshInterval: 60000
+                  headers: *miabi_auth
+                  display: dynamic-list
+                  mappings:
+                    items: data
+                    name: display_name
+                    label: app_count
+                    suffix: apps
+                    limit: 6
+                    target: "{{HOMEPAGE_VAR_MIABI_URL}}/stacks/{id}?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+
+        - Platform:
+            - Miabi console:
+                icon: https://miabi.io/logo-white.svg
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Web console
+                siteMonitor: "{{HOMEPAGE_VAR_MIABI_URL}}/healthz"
+
+            - API docs:
+                icon: mdi-api
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/docs"
+                description: OpenAPI reference for this instance
+                siteMonitor: "{{HOMEPAGE_VAR_MIABI_URL}}/openapi.json"
+
+            - Routes:
+                icon: mdi-routes
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/routes?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Hostnames, middlewares & TLS
+
+            - Pipelines:
+                icon: mdi-pipe
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/pipelines?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: CI/CD runs & runners
+
+            - GitOps:
+                icon: mdi-source-branch-sync
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/gitops?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Declarative miabi.io/v1 sync
+
+            - Domains:
+                icon: mdi-web
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/domains?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: Custom domains & certificates
+
+            - Jobs:
+                icon: mdi-calendar-clock
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/jobs?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: One-off & scheduled jobs
+
+            - Marketplace:
+                icon: mdi-storefront-outline
+                href: "{{HOMEPAGE_VAR_MIABI_URL}}/marketplace?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+                description: One-click app templates
+        <<- else ->>
+        - My services:
+            - Example:
+                icon: mdi-web
+                href: https://example.com
+                description: Edit services.yaml to replace this tile
+                siteMonitor: https://example.com
+        <<- end >>
+      widgets.yaml: |
+        << if .inputs.miabi_api_key ->>
+        - logo:
+            icon: https://miabi.io/logo-gradient.svg
+
+        - greeting:
+            text_size: xl
+            text: "{{HOMEPAGE_VAR_MIABI_WORKSPACE}} workspace"
+
+        - customapi:
+            url: "{{HOMEPAGE_VAR_MIABI_URL}}/api/v1/workspaces/{{HOMEPAGE_VAR_MIABI_WORKSPACE}}/overview"
+            icon: mdi-pulse
+            label: Workspace pulse
+            href: "{{HOMEPAGE_VAR_MIABI_URL}}/events?workspace={{HOMEPAGE_VAR_MIABI_WORKSPACE}}"
+            refreshInterval: 30000
+            headers:
+              Authorization: "Bearer {{HOMEPAGE_VAR_MIABI_API_KEY}}"
+              Accept: application/json
+            mappings:
+              - field: data.running
+                label: Running
+                format: number
+              - field: data.failed
+                label: Failed
+                remap:
+                  - value: 0
+                    to: none
+              - field: data.recent_events.0.type
+                label: Last event
+                remap:
+                  - value: null
+                    to: "—"
+              - field: data.recent_events.0.created_at
+                label: When
+                format: relativeDate
+                style: short
+                numeric: auto
+
+        - datetime:
+            text_size: md
+            format:
+              dateStyle: medium
+              timeStyle: short
+              hour12: false
+        <<- else ->>
+        - greeting:
+            text_size: xl
+            text: Welcome
+
+        - datetime:
+            text_size: md
+            format:
+              dateStyle: medium
+              timeStyle: short
+              hour12: false
+        <<- end >>
+      bookmarks.yaml: |
+        << if .inputs.miabi_api_key ->>
+        - Miabi:
+            - Website:
+                - icon: https://miabi.io/logo-gradient.svg
+                  href: https://miabi.io
+            - Documentation:
+                - icon: mdi-book-open-page-variant
+                  href: https://docs.miabi.io
+            - Community forum:
+                - icon: mdi-forum
+                  href: https://miabi.discourse.group
+            - Live demo:
+                - icon: mdi-play-circle-outline
+                  href: https://demo.miabi.io
+            - YouTube channel:
+                - icon: si-youtube
+                  href: https://www.youtube.com/@miabi-io
+
+        - Ecosystem:
+            - Miabi on GitHub:
+                - icon: si-github
+                  href: https://github.com/miabi-io/miabi
+            - miabi-cli:
+                - icon: mdi-console
+                  href: https://github.com/miabi-io/miabi-cli
+            - Terraform provider:
+                - icon: si-terraform
+                  href: https://github.com/miabi-io/terraform-provider-miabi
+            - Marketplace:
+                - icon: mdi-storefront-outline
+                  href: https://marketplace.miabi.io/
+            - Goma Gateway:
+                - icon: mdi-gate
+                  href: https://github.com/jkaninda/goma-gateway
+        <<- else ->>
+        - Documentation:
+            - Homepage:
+                - icon: homepage.png
+                  href: https://gethomepage.dev/configs/
+            - Miabi:
+                - icon: mdi-book-open-page-variant
+                  href: https://docs.miabi.io
+        <<- end >>
+      custom.css: |
+        << if .inputs.miabi_api_key ->>
+        /* Look: petals - Miabi mark on navy, floating glass bar */
+
+        /* Palette: recolours the "slate" theme set in settings.yaml */
+        html.theme-slate {
+          --color-50: 245 243 255; --color-100: 237 233 254; --color-200: 221 214 254; --color-300: 196 181 253; --color-400: 167 139 250;
+          --color-500: 139 92 246; --color-600: 124 58 237; --color-700: 109 40 217; --color-800: 91 33 182; --color-900: 76 29 149;
+          --color-logo-start: 167 139 250; --color-logo-stop: 109 40 217;
+        }
+
+        /* Background: the page scrolls inside this element, so the picture stays put */
+        #page_wrapper { background: #101a37 url("/images/background.svg") center / cover no-repeat; }
+
+        /* Header: one row of readable figures, value above label */
+        #information-widgets .information-widget-label { display: none; }
+        #information-widgets .information-widget-customapi .flex-wrap > div { flex-direction: column-reverse; align-items: flex-start; }
+        #information-widgets .information-widget-customapi span:first-child { font-size: .75rem; color: #b9b5d3; }
+        #information-widgets .information-widget-customapi span:last-child { font-size: 1.05rem; line-height: 1.35; font-weight: 600; color: #fff; }
+        #information-widgets .information-widget-greeting span { color: #fff; font-weight: 600; }
+        #information-widgets .information-widget-datetime span { color: #dcd8ee; }
+
+        @media (max-width: 899px) {
+          #information-widgets #widgets-wrap { row-gap: 12px; justify-content: flex-start; }
+          #information-widgets .information-widget-customapi { flex-basis: 100%; }
+          #information-widgets .information-widget-customapi .flex-wrap { gap: 8px 14px; }
+        }
+
+        /* Tiles: opaque enough to read over the picture */
+        .service-card { background: rgb(20 27 60 / .88) !important; border-radius: 10px; }
+        .service-block { background: rgb(255 255 255 / .06) !important; border-radius: 6px; flex: 1 1 auto; margin: 2px; padding: 4px 2px; }
+        .service-block-value { font-weight: 600; font-size: .9rem; white-space: nowrap; color: #fff; }
+        .service-block-label { font-weight: 500; text-transform: none; color: #b9b5d3; }
+        .service-description { color: #b9b5d3 !important; }
+        .service-group-name { color: #fff !important; }
+
+        /* Top bar: floating glass bar, figures split by hairlines */
+        #information-widgets { background: rgb(20 27 60 / .8) !important; border: 1px solid rgb(192 132 252 / .28); border-radius: 16px; padding: 14px 22px; backdrop-filter: blur(14px); }
+        #information-widgets .information-widget-customapi .flex-none { display: none; }
+        @media (min-width: 900px) {
+          #information-widgets .information-widget-customapi { margin-left: 20px; }
+          #information-widgets .information-widget-customapi .flex-wrap > div { padding: 0 20px; border-left: 1px solid rgb(255 255 255 / .14); }
+        }
+        <<- else ->>
+        /* Your styles */
+        <<- end >>
+      background.svg: |
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1200" preserveAspectRatio="xMidYMid slice"><defs></defs><path fill="#101a37" d="M0 0h1920v1200H0z"/><g transform="translate(1560 330) rotate(14) scale(1.75) translate(-512 -512)"><g transform="rotate(0 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#3b2373"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(90 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#4a2a8c"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(180 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#33206a"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(270 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#281c58"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g></g><g transform="translate(120 1130) rotate(-10) scale(1.15) translate(-512 -512)"><g transform="rotate(0 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#1f1d4e"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(90 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#261f5a"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(180 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#1c1b48"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g><g transform="rotate(270 512 512)"><path d="M486 168C416 166 306 168 326 168C226 168 168 226 168 326L168 354C168 454 226 486 326 486L354 486C416 486 458 458 472 472C458 458 486 416 486 354Z" fill="#191a42"/><path d="M352 354L470 470" stroke="#101a37" stroke-width="26" stroke-linecap="round"/><circle cx="352" cy="354" r="45" fill="#101a37"/></g></g></svg>
+applications:
+  - name: homepage
+    primary: true
+    image: ghcr.io/gethomepage/homepage
+    tag: "v2.11.1"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # Homepage substitutes only HOMEPAGE_VAR_* in its files.
+        export HOMEPAGE_VAR_MIABI_WORKSPACE="$MIABI_WORKSPACE_NAME"
+        exec docker-entrypoint.sh node server.js
+    ports:
+      - container: 3000
+        scheme: http
+    env:
+      # Health checks use the host "localhost".
+      HOMEPAGE_ALLOWED_HOSTS: "{{ .inputs.domain }},localhost"
+      HOMEPAGE_EXTERNAL_URL: "https://{{ .inputs.domain }}"
+      HOMEPAGE_AUTH_ENABLED: "true"
+      HOMEPAGE_AUTH_PASSWORD: "{{ .inputs.password }}"
+      HOMEPAGE_AUTH_SECRET: "{{ .inputs.auth_secret }}"
+      HOMEPAGE_VAR_MIABI_URL: "{{ .inputs.miabi_url }}"
+      HOMEPAGE_VAR_MIABI_API_KEY: "{{ .inputs.miabi_api_key }}"
+    secretEnv:
+      - HOMEPAGE_AUTH_PASSWORD
+      - HOMEPAGE_AUTH_SECRET
+      - HOMEPAGE_VAR_MIABI_API_KEY
+    mounts:
+      # Homepage writes logs and its other default files here.
+      - volume: config
+        path: /app/config
+      - config: dashboard
+        key: settings.yaml
+        path: /app/config/settings.yaml
+      - config: dashboard
+        key: services.yaml
+        path: /app/config/services.yaml
+      - config: dashboard
+        key: widgets.yaml
+        path: /app/config/widgets.yaml
+      - config: dashboard
+        key: bookmarks.yaml
+        path: /app/config/bookmarks.yaml
+      - config: dashboard
+        key: custom.css
+        path: /app/config/custom.css
+      - config: dashboard
+        key: background.svg
+        path: /app/public/images/background.svg
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /api/healthcheck
+      port: 3000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 40
+routes:
+  - app: homepage
+    host: "{{ .inputs.domain }}"

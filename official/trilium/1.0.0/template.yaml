@@ -1,0 +1,50 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: trilium
+  displayName: Trilium Notes
+  version: 1.0.0
+  description: Hierarchical note-taking app for large personal knowledge bases, with rich text, code, diagrams, note encryption and desktop sync.
+  category: Productivity
+  icon: https://github.com/TriliumNext.png
+  homepage: https://triliumnotes.org
+  tags: [notes, knowledge-base, wiki, sync, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address Trilium is served on; a route is created when its domain belongs to this workspace. Desktop apps sync with the same address.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://notes.example.com
+volumes:
+  - name: data
+applications:
+  - name: trilium
+    primary: true
+    image: triliumnext/trilium
+    tag: "v0.109.1"
+    # SQLite: two running copies could corrupt the database.
+    strategy: recreate
+    ports:
+      - container: 8080
+        scheme: http
+    env:
+      # The gateway reaches the app from a private address; this reads the real client IP for the login rate limit.
+      TRILIUM_NETWORK_TRUSTEDREVERSEPROXY: uniquelocal
+    mounts:
+      - volume: data
+        path: /home/node/trilium-data
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /api/health-check
+      port: 8080
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 60
+routes:
+  - app: trilium
+    host: "{{ .inputs.public_url }}"
