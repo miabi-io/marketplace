@@ -1,0 +1,6 @@
+released: "2027-01-02"
+notes: |
+  Image updates:
+  - `goma-gateway`: `jkaninda/goma-gateway` 1.2.7 → 1.2.8
+images:
+  goma-gateway: sha256:fc6718439ea9cfde77be122c5be3c127c54f5b62b828e4f43db1889ac07444f5
