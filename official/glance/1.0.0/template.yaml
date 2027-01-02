@@ -1,0 +1,134 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: glance
+  displayName: Glance
+  version: 1.0.0
+  description: Fast dashboard that puts your feeds, releases, weather, bookmarks and service checks on one page, configured in YAML.
+  category: Productivity
+  icon: https://github.com/glanceapp.png
+  homepage: https://github.com/glanceapp/glance
+  tags: [dashboard, startpage, rss, feeds, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address Glance is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://start.example.com
+  - key: username
+    label: Username
+    type: string
+    required: true
+    default: admin
+    pattern: "^[A-Za-z0-9_-]{3,}$"
+  - key: password
+    label: Password
+    help: Sign-in for the dashboard, at least 6 characters. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+  - key: session_key
+    label: Session key
+    help: Signs login sessions. Leave blank to generate one; changing it signs everyone out.
+    type: password
+    generate: true
+    length: 48
+  - key: location
+    label: Weather location
+    help: Optional. A city and country, such as "Berlin, Germany". Adds a weather widget.
+    type: string
+    pattern: "^[^\"\\\\]*$"
+    placeholder: Berlin, Germany
+configs:
+  - name: config
+    files:
+      glance.yml: |
+        server:
+          port: 8080
+          proxied: true
+
+        auth:
+          secret-key: ${GLANCE_SECRET_KEY}
+          users:
+            {{ .inputs.username }}:
+              password-hash: ${GLANCE_PASSWORD_HASH}
+
+        pages:
+          - name: Home
+            columns:
+              - size: small
+                widgets:
+                  - type: calendar
+                    first-day-of-week: monday
+        {{- if .inputs.location }}
+                  - type: weather
+                    location: "{{ .inputs.location }}"
+                    units: metric
+                    hour-format: 24h
+        {{- end }}
+                  - type: bookmarks
+                    groups:
+                      - links:
+                          - title: Glance configuration
+                            url: https://github.com/glanceapp/glance/blob/main/docs/configuration.md
+                          - title: Miabi documentation
+                            url: https://docs.miabi.io
+
+              - size: full
+                widgets:
+                  - type: search
+                    search-engine: duckduckgo
+                  - type: hacker-news
+                    limit: 15
+                    collapse-after: 8
+
+              - size: small
+                widgets:
+                  - type: releases
+                    cache: 1d
+                    repositories:
+                      - glanceapp/glance
+                      - miabi-io/miabi
+applications:
+  - name: glance
+    primary: true
+    image: glanceapp/glance
+    tag: "v0.8.9"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        GLANCE_PASSWORD_HASH="$(/app/glance password:hash "$GLANCE_PASSWORD")"
+        # Glance wants 64 bytes in base64, which a generated input is not.
+        GLANCE_SECRET_KEY="$(printf %s "$GLANCE_SESSION_KEY" | sha512sum | cut -c1-64 | tr -d '\n' | base64 | tr -d '\n')"
+        export GLANCE_PASSWORD_HASH GLANCE_SECRET_KEY
+        unset GLANCE_PASSWORD GLANCE_SESSION_KEY
+        exec /app/glance --config /app/config/glance.yml
+    ports:
+      - container: 8080
+        scheme: http
+    env:
+      GLANCE_PASSWORD: "{{ .inputs.password }}"
+      GLANCE_SESSION_KEY: "{{ .inputs.session_key }}"
+    secretEnv:
+      - GLANCE_PASSWORD
+      - GLANCE_SESSION_KEY
+    mounts:
+      - config: config
+        key: glance.yml
+        path: /app/config/glance.yml
+    resources:
+      memory: 128Mi
+    healthcheck:
+      type: http
+      path: /api/healthz
+      port: 8080
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 20
+routes:
+  - app: glance
+    host: "{{ .inputs.public_url }}"

@@ -1,0 +1,50 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: kavita
+  displayName: Kavita
+  version: 1.0.0
+  description: Fast reading server for books, manga and comics, with a web reader, progress tracking, user accounts and OPDS.
+  category: Media
+  icon: https://github.com/Kareadita.png
+  homepage: https://www.kavitareader.com
+  tags: [ebooks, manga, comics, reading, media]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address Kavita is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://read.example.com
+volumes:
+  - name: config
+  - name: library
+applications:
+  - name: kavita
+    primary: true
+    image: jvmilazz0/kavita
+    tag: "0.9.2"
+    # SQLite: two running copies could corrupt the database.
+    strategy: recreate
+    ports:
+      - container: 5000
+        scheme: http
+    mounts:
+      - volume: config
+        path: /kavita/config
+      - volume: library
+        path: /library
+    resources:
+      memory: 1Gi
+    healthcheck:
+      type: http
+      path: /api/health
+      port: 5000
+      intervalSeconds: 30
+      timeoutSeconds: 10
+      retries: 4
+      startPeriodSeconds: 90
+routes:
+  - app: kavita
+    host: "{{ .inputs.public_url }}"

@@ -1,0 +1,110 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: node-red
+  displayName: Node-RED
+  version: 1.0.0
+  description: Low-code editor for wiring together devices, APIs and services in the browser, with thousands of community nodes.
+  category: Automation
+  icon: https://github.com/node-red.png
+  homepage: https://nodered.org
+  tags: [automation, low-code, iot, workflows, integration]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address Node-RED is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://flows.example.com
+  - key: admin_user
+    label: Editor username
+    type: string
+    required: true
+    default: admin
+    pattern: "^[A-Za-z0-9._-]+$"
+  - key: admin_password
+    label: Editor password
+    help: Protects the editor and its API. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+  - key: credential_secret
+    label: Credential key
+    help: Encrypts the credentials saved in your flows. Leave blank to generate one. Keep a copy with your backups; if it changes, saved credentials can't be read.
+    type: password
+    generate: true
+    length: 48
+volumes:
+  - name: data
+configs:
+  - name: settings
+    files:
+      settings.js: |
+        const bcrypt = require("bcryptjs");
+
+        module.exports = {
+          flowFile: "flows.json",
+          flowFilePretty: true,
+          uiPort: process.env.PORT || 1880,
+          credentialSecret: process.env.NODERED_CREDENTIAL_SECRET,
+
+          // Protects the editor and admin API. Pages and APIs built with "http in" nodes stay public.
+          adminAuth: {
+            type: "credentials",
+            users: [
+              {
+                username: process.env.NODERED_ADMIN_USER,
+                password: bcrypt.hashSync(process.env.NODERED_ADMIN_PASSWORD, 10),
+                permissions: "*",
+              },
+            ],
+          },
+
+          // Keeps context values across restarts.
+          contextStorage: { default: { module: "localfilesystem" } },
+
+          functionExternalModules: true,
+          exportGlobalContextKeys: false,
+          diagnostics: { enabled: true, ui: true },
+          runtimeState: { enabled: false, ui: false },
+          logging: { console: { level: "info", metrics: false, audit: false } },
+          editorTheme: { projects: { enabled: false } },
+        };
+applications:
+  - name: node-red
+    primary: true
+    image: nodered/node-red
+    tag: "5.0.12"
+    # Two running copies would execute every flow twice.
+    strategy: recreate
+    command: ["--settings", "/config/settings.js"]
+    ports:
+      - container: 1880
+        scheme: http
+    env:
+      NODERED_ADMIN_USER: "{{ .inputs.admin_user }}"
+      NODERED_ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+      NODERED_CREDENTIAL_SECRET: "{{ .inputs.credential_secret }}"
+    secretEnv:
+      - NODERED_ADMIN_PASSWORD
+      - NODERED_CREDENTIAL_SECRET
+    mounts:
+      - volume: data
+        path: /data
+      - config: settings
+        key: settings.js
+        path: /config/settings.js
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /
+      port: 1880
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 60
+routes:
+  - app: node-red
+    host: "{{ .inputs.public_url }}"

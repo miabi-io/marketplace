@@ -1,7 +1,35 @@
 {
-  "etag": "\"3ddda74842c4a462e54314095ac14959a09f9ea9658d10d3658cb2436e68224e\"",
+  "etag": "\"2490a2173993d730fbd58e99f30a58486b6e88c97b3c6f6663ce3d784a125705\"",
   "generatedAt": "",
   "templates": [
+    {
+      "name": "actual-budget",
+      "slug": "actual-budget",
+      "source": "official",
+      "display_name": "Actual Budget",
+      "category": "Finance",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:d7683aabae9ad0e2046bbc421558670556a316935ceff2d71245096dc96d5ee0",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
+      "name": "adguard-home",
+      "slug": "adguard-home",
+      "source": "official",
+      "display_name": "AdGuard Home",
+      "category": "Networking",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:9d3aaeb2404c3830c0b6b7e1a83db4ac0f83c4237595ad12441c40ea2166ba67",
+          "released": "2027-01-02"
+        }
+      ]
+    },
     {
       "name": "adminer",
       "slug": "adminer",
@@ -472,6 +500,20 @@
       ]
     },
     {
+      "name": "glance",
+      "slug": "glance",
+      "source": "official",
+      "display_name": "Glance",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:aa5a279899dae2f34c331dbc8357db736bd04d38c9c5504541c17ae97da881c4",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
       "name": "goma-gateway",
       "slug": "goma-gateway",
       "source": "official",
@@ -528,6 +570,20 @@
           "version": "1.0.0",
           "digest": "sha256:81a9b7716e21d27f5d9c8510a379cec3cb8f60e947e93f8d036bd7172a47eb62",
           "released": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "name": "homepage",
+      "slug": "homepage",
+      "source": "official",
+      "display_name": "Homepage",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:33d9653eec1c4b64c4e57921837d16c9231125e122e964699425eea146f1f2f9",
+          "released": "2027-01-02"
         }
       ]
     },
@@ -596,6 +652,20 @@
           "version": "1.0.0",
           "digest": "sha256:a948b87051243e1836b1727357707a2019cee776c17dbf1ce48d8089b1a9c464",
           "released": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "name": "kavita",
+      "slug": "kavita",
+      "source": "official",
+      "display_name": "Kavita",
+      "category": "Media",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4cfd95bbe80f454a140e96003bb01d6a1174390db3556b30d70b7c312359b775",
+          "released": "2027-01-02"
         }
       ]
     },
@@ -851,6 +921,20 @@
       ]
     },
     {
+      "name": "memos",
+      "slug": "memos",
+      "source": "official",
+      "display_name": "Memos",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:dc27f56a197520106f16094f3c60ca07466c98faea402a168e2ebc8634fa2ff8",
+          "released": "2027-01-02"
+        }
+      ]
+    },
+    {
       "name": "metabase",
       "slug": "metabase",
       "source": "official",
@@ -1038,6 +1122,20 @@
         {
           "version": "1.0.0",
           "digest": "sha256:ba09320d3f7184e88807c8fd626e9704d4ac380922a00c3b83619c13507193e4"
+        }
+      ]
+    },
+    {
+      "name": "node-red",
+      "slug": "node-red",
+      "source": "official",
+      "display_name": "Node-RED",
+      "category": "Automation",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:4d3c5f65e1a042fadbd44ddd4e73a24e46451f73d691e1313c6cb98fcc4d6d1a",
+          "released": "2027-01-02"
         }
       ]
     },
@@ -1362,6 +1460,20 @@
           "version": "1.0.0",
           "digest": "sha256:c6cf61eb1669c9cd537ec9c255c7103b8a52cdb2c0e854f99c5fbb23c3a5d44b",
           "released": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "name": "trilium",
+      "slug": "trilium",
+      "source": "official",
+      "display_name": "Trilium Notes",
+      "category": "Productivity",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "digest": "sha256:b2909f18670e02b5a365d0e9d438da3f75f376e843d891e75b60a757fd0f3fc2",
+          "released": "2027-01-02"
         }
       ]
     },

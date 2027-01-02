@@ -1,0 +1,103 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: adguard-home
+  displayName: AdGuard Home
+  version: 1.0.0
+  description: DNS server that blocks ads and trackers for every device that uses it, with per-client rules, parental controls and query statistics.
+  category: Networking
+  icon: https://github.com/AdguardTeam.png
+  homepage: https://adguard.com/adguard-home/overview.html
+  tags: [dns, ad-blocking, privacy, network, parental-control, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address the admin page is served on; a route is created when its domain belongs to this workspace.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://dns.example.com
+  - key: admin_user
+    label: Admin username
+    type: string
+    required: true
+    default: admin
+    pattern: "^[A-Za-z0-9._-]+$"
+  - key: admin_password
+    label: Admin password
+    help: At least 8 characters. Leave blank to generate one. Used on the first start only.
+    type: password
+    generate: true
+    length: 24
+  - key: doh
+    label: DNS over HTTPS on the public URL
+    help: Answers encrypted DNS at <Public URL>/dns-query, with no extra port to open. Anyone who knows the address can use it until you restrict access in AdGuard Home.
+    type: bool
+    default: "false"
+volumes:
+  - name: conf
+  - name: work
+applications:
+  - name: adguard-home
+    primary: true
+    image: adguard/adguardhome
+    tag: "v1.0.3"
+    strategy: recreate
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        bin=/opt/adguardhome/AdGuardHome
+        conf=/opt/adguardhome/conf/AdGuardHome.yaml
+        work=/opt/adguardhome/work
+        # The setup wizard has no login, so it is completed on loopback before the app is reachable.
+        if [ ! -s "$conf" ]; then
+          "$bin" --no-check-update -h 127.0.0.1 -p 3000 -c "$conf" -w "$work" &
+          pid=$!
+          n=0
+          until wget -qO /dev/null http://127.0.0.1:3000/control/install/get_addresses 2>/dev/null; do
+            n=$((n + 1)); [ "$n" -lt 30 ] || exit 1
+            sleep 1
+          done
+          pass="$(printf %s "$ADGUARD_PASSWORD" | sed 's/[\\"]/\\&/g')"
+          wget -qO /dev/null --header 'Content-Type: application/json' \
+            --post-data "{\"web\":{\"ip\":\"0.0.0.0\",\"port\":3000},\"dns\":{\"ip\":\"0.0.0.0\",\"port\":53},\"username\":\"$ADGUARD_USER\",\"password\":\"$pass\"}" \
+            http://127.0.0.1:3000/control/install/configure
+          kill "$pid"
+          wait "$pid" || true
+          # Without the gateway's ranges, one client's failed logins would lock everyone out.
+          sed -i '/^  trusted_proxies:/a\    - 10.0.0.0/8\n    - 172.16.0.0/12\n    - 192.168.0.0/16\n    - fc00::/7' "$conf"
+          # The gateway terminates TLS, so AdGuard Home sees plain HTTP.
+          if [ "$ADGUARD_DOH" = "true" ]; then
+            sed -i 's/^\( *insecure_enabled:\) false/\1 true/' "$conf"
+          fi
+        fi
+        unset ADGUARD_PASSWORD
+        exec "$bin" --no-check-update -c "$conf" -w "$work"
+    ports:
+      - container: 3000
+        scheme: http
+    env:
+      ADGUARD_USER: "{{ .inputs.admin_user }}"
+      ADGUARD_PASSWORD: "{{ .inputs.admin_password }}"
+      ADGUARD_DOH: "{{ .inputs.doh }}"
+    secretEnv:
+      - ADGUARD_PASSWORD
+    mounts:
+      - volume: conf
+        path: /opt/adguardhome/conf
+      - volume: work
+        path: /opt/adguardhome/work
+    resources:
+      memory: 512Mi
+    healthcheck:
+      type: http
+      path: /login.html
+      port: 3000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 60
+routes:
+  - app: adguard-home
+    host: "{{ .inputs.public_url }}"
