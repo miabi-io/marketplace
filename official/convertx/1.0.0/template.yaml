@@ -1,0 +1,65 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: convertx
+  displayName: ConvertX
+  version: 1.0.0
+  description: File converter for the browser, with support for over a thousand formats of images, video, audio, documents and e-books.
+  category: Productivity
+  icon: https://github.com/C4illin/ConvertX/raw/main/images/logo.png
+  homepage: https://github.com/C4illin/ConvertX
+  tags: [converter, files, video, images, documents, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: Optional. The address ConvertX is served on; a route is created when its domain belongs to this workspace. Signing in needs HTTPS.
+    type: string
+    pattern: "^(https?://[^/]+)?$"
+    placeholder: https://convert.example.com
+  - key: jwt_secret
+    label: Session key
+    help: Signs login sessions. Leave blank to generate one; changing it signs everyone out.
+    type: password
+    generate: true
+    length: 48
+  - key: registration
+    label: Open sign-up
+    help: Lets anyone who can reach the page create an account. Off, only the first account can be created.
+    type: bool
+    default: "false"
+volumes:
+  - name: data
+applications:
+  - name: convertx
+    primary: true
+    image: ghcr.io/c4illin/convertx
+    tag: "v0.20.0"
+    # SQLite: two running copies could corrupt the database.
+    strategy: recreate
+    ports:
+      - container: 3000
+        scheme: http
+    env:
+      PUID: "1000"
+      PGID: "1000"
+      JWT_SECRET: "{{ .inputs.jwt_secret }}"
+      ACCOUNT_REGISTRATION: "{{ .inputs.registration }}"
+    secretEnv:
+      - JWT_SECRET
+    mounts:
+      - volume: data
+        path: /app/data
+    resources:
+      memory: 2Gi
+    healthcheck:
+      type: http
+      path: /healthcheck
+      port: 3000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 3
+      startPeriodSeconds: 60
+routes:
+  - app: convertx
+    host: "{{ .inputs.public_url }}"

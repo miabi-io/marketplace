@@ -1,0 +1,64 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: 2fauth
+  displayName: 2FAuth
+  version: 1.0.0
+  description: Web app to manage two-factor authentication accounts and generate their security codes from any browser.
+  category: Security
+  icon: https://github.com/Bubka/2FAuth/raw/master/public/favicon.png
+  homepage: https://docs.2fauth.app
+  tags: [2fa, otp, authenticator, security, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: The address 2FAuth is served on. Passkeys and links depend on it; a route is created when its domain belongs to this workspace.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://2fa.example.com
+  - key: app_key
+    label: Encryption key
+    help: Exactly 32 characters. Protects sessions and, when you turn it on, your stored 2FA secrets. Leave blank to generate one. Keep a copy with your backups, because encrypted data can't be read without it.
+    type: password
+    generate: true
+    length: 32
+volumes:
+  - name: data
+applications:
+  - name: twofauth
+    primary: true
+    image: 2fauth/2fauth
+    tag: "10.0.0"
+    # SQLite: two running copies could corrupt the database.
+    strategy: recreate
+    ports:
+      - container: 8000
+        scheme: http
+    env:
+      APP_URL: "{{ .inputs.public_url }}"
+      APP_KEY: "{{ .inputs.app_key }}"
+      LOG_CHANNEL: errorlog
+      LOG_LEVEL: notice
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7
+      # On by default, which locks out every account until mail is configured.
+      ENFORCE_EMAIL_VERIFICATION: "false"
+    secretEnv:
+      - APP_KEY
+    mounts:
+      - volume: data
+        path: /2fauth
+    resources:
+      memory: 256Mi
+    healthcheck:
+      type: http
+      path: /up
+      port: 8000
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 4
+      startPeriodSeconds: 90
+routes:
+  - app: twofauth
+    host: "{{ .inputs.public_url }}"

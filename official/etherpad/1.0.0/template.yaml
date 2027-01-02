@@ -1,0 +1,111 @@
+apiVersion: miabi.io/v1
+kind: Template
+metadata:
+  name: etherpad
+  displayName: Etherpad
+  version: 1.0.0
+  description: Real-time collaborative text editor where everyone types in the same document at once, with no account needed.
+  category: Productivity
+  icon: https://github.com/ether.png
+  homepage: https://etherpad.org
+  tags: [editor, collaboration, documents, realtime, self-hosted]
+  minMiabi: "1.10.37" # strategy
+inputs:
+  - key: public_url
+    label: Public URL
+    help: The address Etherpad is served on. The admin sign-in only works on this address; a route is created when its domain belongs to this workspace.
+    type: string
+    required: true
+    pattern: "^https?://[^/]+$"
+    placeholder: https://pad.example.com
+  - key: title
+    label: Site title
+    type: string
+    default: Etherpad
+  - key: require_login
+    label: Require a login
+    help: Visitors must sign in as "user" before they can open a pad. Off, anyone who can reach the site can create and edit pads.
+    type: bool
+    default: "false"
+  - key: user_password
+    label: User password
+    help: Password of the shared "user" account. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+  - key: admin_password
+    label: Admin password
+    help: Password of the "admin" account, used at /admin. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 24
+  - key: sso_secret
+    label: Sign-in key
+    help: Protects Etherpad's own sign-in service. Leave blank to generate one.
+    type: password
+    generate: true
+    length: 48
+databases:
+  - name: db
+    engine: postgres
+    version: "18-alpine"
+    placement: auto
+volumes:
+  - name: plugins
+  - name: var
+applications:
+  - name: etherpad
+    primary: true
+    image: etherpad/etherpad
+    tag: "3.6.0"
+    # Open pads live in memory, so two copies would overwrite each other's edits.
+    strategy: recreate
+    ports:
+      - container: 9001
+        scheme: http
+    env:
+      NODE_ENV: production
+      TITLE: "{{ .inputs.title }}"
+      PUBLIC_URL: "{{ .inputs.public_url }}"
+      TRUST_PROXY: "true"
+      REQUIRE_AUTHENTICATION: "{{ .inputs.require_login }}"
+      ADMIN_PASSWORD: "{{ .inputs.admin_password }}"
+      USER_PASSWORD: "{{ .inputs.user_password }}"
+      SSO_ISSUER: "{{ .inputs.public_url }}"
+      ADMIN_REDIRECT: "{{ .inputs.public_url }}/admin/"
+      USER_REDIRECT: "{{ .inputs.public_url }}/"
+      # The image's defaults for these three are public.
+      ADMIN_SECRET: "admin-{{ .inputs.sso_secret }}"
+      USER_SECRET: "user-{{ .inputs.sso_secret }}"
+      OIDC_COOKIE_KEY: "cookie-{{ .inputs.sso_secret }}"
+      DB_TYPE: postgres
+      DB_HOST: "{{ .databases.db.host }}"
+      DB_PORT: "{{ .databases.db.port }}"
+      DB_NAME: "{{ .databases.db.name }}"
+      DB_USER: "{{ .databases.db.user }}"
+      DB_PASS: "{{ .databases.db.password }}"
+    secretEnv:
+      - ADMIN_PASSWORD
+      - USER_PASSWORD
+      - ADMIN_SECRET
+      - USER_SECRET
+      - OIDC_COOKIE_KEY
+      - DB_PASS
+    mounts:
+      - volume: plugins
+        path: /opt/etherpad-lite/src/plugin_packages
+      - volume: var
+        path: /opt/etherpad-lite/var
+    resources:
+      memory: 768Mi
+    healthcheck:
+      type: http
+      path: /health
+      port: 9001
+      intervalSeconds: 30
+      timeoutSeconds: 5
+      retries: 4
+      startPeriodSeconds: 120
+routes:
+  - app: etherpad
+    host: "{{ .inputs.public_url }}"
